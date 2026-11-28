@@ -58,10 +58,13 @@ export function SystemSelect({
 
   const select = (
     <select
+      // In overlay mode the control is invisible and must never be a reveal
+      // leaf: the page fade would animate its opacity up and print the option
+      // text (with the language code) over the visible label.
+      data-reveal={displayLabel === undefined ? "" : undefined}
       className={displayLabel === undefined ? "control" : "control system-select__native"}
       value={value}
       aria-label={ariaLabel}
-      data-reveal
       {...focusRing}
       onChange={(event) => {
         const next = event.target.value;
@@ -88,7 +91,7 @@ export function SystemSelect({
   // language codes.
   return (
     <span className="system-select">
-      <span className="system-select__label" aria-hidden="true">
+      <span className="system-select__label" data-reveal aria-hidden="true">
         {displayLabel}
       </span>
       {select}
