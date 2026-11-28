@@ -6,6 +6,23 @@ import { ChevronsUpDownIcon } from "@/components/ui/icons/chevrons-up-down-icon"
 
 export type Source = { label: string; src: string; language: SourceLanguage | null };
 
+/**
+ * Browsers only autoplay without a gesture when the media starts muted, and the
+ * embed is a third-party JW Player page whose <video> we cannot reach from here.
+ * Ask its player for an autostarting, muted start with the URL hints it accepts;
+ * anything it ignores is harmless.
+ */
+function withAutoplayMuted(src: string): string {
+  try {
+    const url = new URL(src);
+    if (!url.searchParams.has("autostart")) url.searchParams.set("autostart", "true");
+    if (!url.searchParams.has("mute")) url.searchParams.set("mute", "true");
+    return url.toString();
+  } catch {
+    return src;
+  }
+}
+
 type Props = {
   demo?: "sample" | "ppv";
   sources: Source[];
@@ -130,6 +147,7 @@ export default function StreamView({
               className="absolute inset-0 w-full h-full object-contain"
               src={iframeSrc ?? undefined}
               autoPlay
+              muted
               controls
               playsInline
               onLoadStart={() => setStreamLoaded(false)}
@@ -138,7 +156,7 @@ export default function StreamView({
           ) : (
             <iframe
               key={iframeSrc}
-              src={iframeSrc ?? undefined}
+              src={iframeSrc ? withAutoplayMuted(iframeSrc) : undefined}
               title={currentSource?.label ?? "Live stream"}
               className="absolute inset-0 w-full h-full border-0 bg-player"
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
