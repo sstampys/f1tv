@@ -88,7 +88,17 @@ const Ticker = memo(function Ticker({
   );
 });
 
-export function GrandPrixCountdown({ onSessionStart }: { onSessionStart?: () => void } = {}) {
+export function GrandPrixCountdown({
+  onSessionStart,
+  /** Count to this instant instead of the next session (the demo pages). */
+  countTo,
+  /** Heading shown while counting to `countTo` before the schedule arrives. */
+  fallbackHeading,
+}: {
+  onSessionStart?: () => void;
+  countTo?: number;
+  fallbackHeading?: string;
+} = {}) {
   // Everything is derived from cached schedule data — no polling and no per-tick
   // network activity. Both resources are SWR-cached (the early inline script
   // usually started them before this code runs).
@@ -104,13 +114,34 @@ export function GrandPrixCountdown({ onSessionStart }: { onSessionStart?: () => 
     onSessionStart?.();
   }, [onSessionStart]);
 
-  if (!races && !schedule.error) {
+  // A fixed countdown (the demo) does not depend on the schedule and must show
+  // from the first frame; the calendar-driven one waits for its data so the
+  // server render and the client agree.
+  if (!races && !schedule.error && countTo === undefined) {
     // Nothing to show yet: an empty frame, matching the server render exactly.
     return <section className="rows" />;
   }
 
   const next = races ? nextSession(races, Date.now()) : null;
   const race: Race | null = next?.race ?? (races ? findNextRace(races) : null);
+
+  if (!race && countTo !== undefined) {
+    return (
+      <section className="rows" aria-labelledby="countdown-title">
+        <div className="page-container">
+          <p className="label-line" data-reveal>
+            Race
+          </p>
+          <div className="facts">
+            <h1 id="countdown-title" className="statement" data-reveal>
+              {fallbackHeading ?? "Demo Stream"}
+            </h1>
+          </div>
+        </div>
+        <Ticker targetMs={countTo} onDone={advance} />
+      </section>
+    );
+  }
 
   if (!race) {
     return (
@@ -135,7 +166,7 @@ export function GrandPrixCountdown({ onSessionStart }: { onSessionStart?: () => 
   // The session being counted to: the next one on the calendar, or the race
   // itself when the API published no session times.
   const raceStartMs = weekendSessions(race).find((s) => s.key === "race")?.at ?? null;
-  const targetMs = next?.at ?? raceStartMs ?? NaN;
+  const targetMs = countTo ?? next?.at ?? raceStartMs ?? NaN;
   const sessionName = next ? weekendSessionLabel(next.key) : "Race";
   const daysLeft = Number.isFinite(targetMs) ? Math.ceil((targetMs - Date.now()) / 86_400_000) : 99;
   const isRaceWeek = daysLeft <= 7;

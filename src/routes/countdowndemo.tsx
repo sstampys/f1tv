@@ -25,6 +25,8 @@ export const Route = createFileRoute("/countdowndemo")({
 });
 
 function CountdownDemo() {
+  // The demo counts three seconds (d00 h00 m00 s03) and then opens the player.
+  const [target] = useState(() => Date.now() + 3000);
   const [live, setLive] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [streamLoaded, setStreamLoaded] = useState(false);
@@ -48,7 +50,7 @@ function CountdownDemo() {
   if (!live) {
     return (
       <div className="page page--center">
-        <GrandPrixCountdown onSessionStart={startPlayer} />
+        <GrandPrixCountdown onSessionStart={startPlayer} countTo={target} />
       </div>
     );
   }
