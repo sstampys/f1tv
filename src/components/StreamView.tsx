@@ -100,9 +100,6 @@ export default function StreamView({
       <section className="rows">
         {/* Stream header */}
         <div className="page-container live-head">
-          <p className="label-line" data-reveal>
-            Live stream{demo && " · Demo"}
-          </p>
           <div className="facts">
             <h1 className="statement" data-reveal>
               {heading}
