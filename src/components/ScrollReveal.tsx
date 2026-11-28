@@ -1,12 +1,6 @@
 import { useEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
-import {
-  consumeExitFadeSkip,
-  exitSafetyMs,
-  leaveAll,
-  rearmReveal,
-  startReveal,
-} from "@/lib/reveal";
+import { exitSafetyMs, leaveAll, rearmReveal, startReveal } from "@/lib/reveal";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -72,11 +66,6 @@ export function ScrollReveal() {
       enableBeforeUnload: false,
       blockerFn: async ({ currentLocation, nextLocation, action }) => {
         if (reducedMotion() || currentLocation.pathname === nextLocation.pathname) return false;
-        // A press on the nav pill switches pages at once: no exit fade to wait for.
-        if (consumeExitFadeSkip()) {
-          if (action === "PUSH" || action === "REPLACE") window.scrollTo(0, 0);
-          return false;
-        }
         if (leaving) return true;
         stopFocusWatch();
         leaving = true;
