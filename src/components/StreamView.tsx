@@ -3,6 +3,7 @@ import { LoadingSpinner } from "@/components/ui/loader-circle-icon";
 import { Button } from "@/components/ui/button";
 import type { SourceLanguage } from "@/lib/source-language";
 import { SystemSelect } from "@/components/ui/system-select";
+import { ChevronsUpDownIcon } from "@/components/ui/icons/chevrons-up-down-icon";
 
 export type Source = { label: string; src: string; language: SourceLanguage | null };
 
@@ -68,7 +69,7 @@ export default function StreamView({
   const showSingleName = sources.length === 1 && headingIsSession;
 
   return (
-    <div className="page">
+    <div className="page page--center">
       <section className="rows">
         {/* Stream header */}
         <div className="page-container live-head">
@@ -81,12 +82,19 @@ export default function StreamView({
             </h1>
             <div className="live-source">
               {showDropdown ? (
-                <SystemSelect
-                  value={iframeSrc ?? ""}
-                  options={sourceOptions}
-                  onChange={handleSourceChange}
-                  ariaLabel="Change stream source"
-                />
+                <span className="live-source__select">
+                  <SystemSelect
+                    value={iframeSrc ?? ""}
+                    options={sourceOptions}
+                    onChange={handleSourceChange}
+                    ariaLabel="Change stream source"
+                  />
+                  <ChevronsUpDownIcon
+                    size={12}
+                    className="live-source__chevron"
+                    aria-hidden="true"
+                  />
+                </span>
               ) : showSingleName ? (
                 <p className="mute" data-reveal>
                   {sources[0]?.label}

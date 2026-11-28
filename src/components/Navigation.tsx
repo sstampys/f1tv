@@ -104,7 +104,7 @@ export function Navigation() {
               to={href}
               search={search}
               aria-current={activePath === href ? "page" : undefined}
-              data-live={live ? "true" : undefined}
+              data-live={pulsing ? "true" : undefined}
               data-pending={pendingPath === href ? "true" : undefined}
               className="site-nav__link"
               style={{ "--i": index + 1 }}

@@ -1046,6 +1046,21 @@ a.control:focus-visible,
   align-items: baseline;
   min-height: var(--lh);
 }
+/* The source control reads as text with a small up/down chevron after the name:
+   no underline, sized to the current value so the chevron sits right beside it. */
+.live-source .control {
+  text-decoration: none;
+  field-sizing: content;
+}
+.live-source__select {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-source__chevron {
+  color: var(--mute);
+  pointer-events: none;
+}
 .player-controls {
   color: var(--player-text);
 }

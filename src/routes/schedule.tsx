@@ -14,7 +14,7 @@ import { earlyFetchScript } from "@/lib/data/early";
 import { loadErrorMessage, useLoadTimeout } from "@/lib/data/load-error";
 import { SystemSelect } from "@/components/ui/system-select";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRightIcon } from "@/components/ui/icons/chevron-right-icon";
 import { LEAF, fadeOutList } from "@/lib/reveal";
 import { LoadingSpinner } from "@/components/ui/loader-circle-icon";
 import { ControlButton } from "@/components/ui/control-button";
@@ -293,7 +293,7 @@ function RaceRow({
           <p>
             {race.raceName}
             <span className="row__arrow" aria-hidden="true">
-              <ChevronRight size={16} strokeWidth={2} />
+              <ChevronRightIcon size={16} />
             </span>
           </p>
           <p className="mute">
