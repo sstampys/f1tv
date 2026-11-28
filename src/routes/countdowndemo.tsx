@@ -1,14 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import StreamView from "@/components/StreamView";
+import { GrandPrixCountdown } from "@/components/GrandPrixCountdown";
 import { demoSources } from "@/lib/demo-sources";
 import { setStreamPlaying } from "@/lib/stream-status";
+import { seasonsRes, scheduleRes } from "@/lib/jolpica-api";
+import { useResource } from "@/lib/data/use-resource";
+import { currentYear } from "@/lib/data/config";
 
 export const Route = createFileRoute("/countdowndemo")({
   head: () => ({
     meta: [
       { title: "Countdown demo" },
-      { name: "description", content: "Counts down from three, then starts the demo player." },
+      {
+        name: "description",
+        content: "The home countdown, then the demo player when the session starts.",
+      },
       { property: "og:title", content: "F1Box — Countdown demo" },
       { property: "og:type", content: "website" },
     ],
@@ -18,41 +25,36 @@ export const Route = createFileRoute("/countdowndemo")({
 });
 
 function CountdownDemo() {
-  const [left, setLeft] = useState(3);
+  const [live, setLive] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [streamLoaded, setStreamLoaded] = useState(false);
 
-  useEffect(() => {
-    if (left <= 0) return;
-    const timer = setTimeout(() => setLeft((n) => n - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [left]);
+  // The same cached schedule the countdown reads: with nothing left to count
+  // down to, the demo opens the player straight away.
+  const seasons = useResource(seasonsRes);
+  const schedule = useResource(scheduleRes(seasons.data?.[0] ?? currentYear()));
 
-  const started = left <= 0;
-  const iframeSrc = selected ?? demoSources[0].src;
-  const currentSource = demoSources.find((source) => source.src === iframeSrc);
+  const startPlayer = useCallback(() => setLive(true), []);
 
   useEffect(() => {
-    setStreamPlaying(started);
-    return () => setStreamPlaying(false);
-  }, [started]);
+    if (schedule.data && schedule.data.length === 0) startPlayer();
+  }, [schedule.data, startPlayer]);
 
-  if (!started) {
+  // While the player is up the pill shows Live, exactly as on the live page.
+  useEffect(() => {
+    setStreamPlaying(live);
+  }, [live]);
+
+  if (!live) {
     return (
       <div className="page page--center">
-        <section className="rows" aria-live="polite">
-          <div className="page-container facts">
-            <h1 className="statement" data-reveal>
-              Starting in
-            </h1>
-            <p className="statement countdown-demo__number" data-reveal key={left}>
-              {left}
-            </p>
-          </div>
-        </section>
+        <GrandPrixCountdown onSessionStart={startPlayer} />
       </div>
     );
   }
+
+  const iframeSrc = selected ?? demoSources[0].src;
+  const currentSource = demoSources.find((source) => source.src === iframeSrc);
 
   return (
     <StreamView

@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useResource } from "@/lib/data/use-resource";
 import { hasLiveF1, streamsResource } from "@/lib/streams";
+import { useStreamPlaying } from "@/lib/stream-status";
 import { prefetchResource } from "@/lib/data/use-resource";
 import { seasonsRes, scheduleRes, driverStandingsRes } from "@/lib/jolpica-api";
 import { currentYear } from "@/lib/data/config";
@@ -32,7 +33,10 @@ export function Navigation() {
   // The one "is live" rule lives in lib/streams (the live page renders the
   // same cached resource), so the pill and the page can never disagree.
   const streamsState = useResource(streamsResource);
-  const streamPlaying = hasLiveF1(streamsState.data?.streams);
+  // A live session in the calendar, or a player on screen right now (the demo
+  // pages report themselves through the stream-status store).
+  const playerOnScreen = useStreamPlaying();
+  const streamPlaying = hasLiveF1(streamsState.data?.streams) || playerOnScreen;
   // The season on screen, so the pill carries it to the next page.
   const season = useSeason();
   // The theme switch shows its focus indicator for keyboard users only.

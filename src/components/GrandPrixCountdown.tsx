@@ -89,7 +89,7 @@ const Ticker = memo(function Ticker({
   );
 });
 
-export function GrandPrixCountdown() {
+export function GrandPrixCountdown({ onSessionStart }: { onSessionStart?: () => void } = {}) {
   // Everything is derived from cached schedule data — no polling and no per-tick
   // network activity. Both resources are SWR-cached (the early inline script
   // usually started them before this code runs).
@@ -100,7 +100,10 @@ export function GrandPrixCountdown() {
 
   // Bumped when the session being counted to starts, so the next one is picked.
   const [, setGeneration] = useState(0);
-  const advance = useCallback(() => setGeneration((g) => g + 1), []);
+  const advance = useCallback(() => {
+    setGeneration((g) => g + 1);
+    onSessionStart?.();
+  }, [onSessionStart]);
 
   if (!races && !schedule.error) {
     // Nothing to show yet: an empty frame, matching the server render exactly.
