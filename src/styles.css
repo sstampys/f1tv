@@ -1031,13 +1031,22 @@ a.control:focus-visible,
 /* Stream page (restored: removed by mistake in ac18fc9) */
 .stream-player {
   position: relative;
-  overflow: hidden;
   background: var(--player);
   aspect-ratio: 16 / 9;
   border-radius: var(--r-media);
+  /* The wrapper never clips: a previous `overflow: hidden` cropped the embedded
+     frame while the wrapper was composited by the page fade (and could leave it
+     cut off afterwards in WebKit). The corners are rounded on the frame itself
+     instead, so the picture can never be clipped or cropped. */
+  overflow: visible;
   /* No leftover promotion: the fade is a short opacity ramp and the wrapper must
      behave like a plain box afterwards (fullscreen, iframe paint). */
   will-change: auto;
+}
+/* Round the media (and the loading overlay) to the wrapper's radius without
+   clipping the frame. */
+.stream-player > * {
+  border-radius: inherit;
 }
 /* Live page: the source line under the heading. It always reserves one line so
    the heading and the player never move when it is empty or swapped. */
