@@ -25,17 +25,13 @@ const unitsFrom = (targetMs: number) => {
 
 const unitsFor = (targetMs: number) => {
   const t = unitsFrom(targetMs);
+  // All four units are always shown, zero-padded: d00 h00 m00 s03.
   return [
-    { v: t.days, l: "D", name: "days", hidden: t.days === 0 },
-    { v: t.hours, l: "H", name: "hours", hidden: t.days === 0 && t.hours === 0 },
-    {
-      v: t.minutes,
-      l: "M",
-      name: "minutes",
-      hidden: t.days === 0 && t.hours === 0 && t.minutes === 0,
-    },
-    { v: t.seconds, l: "S", name: "seconds", hidden: false },
-  ].filter((it) => !it.hidden);
+    { v: t.days, l: "D", name: "days" },
+    { v: t.hours, l: "H", name: "hours" },
+    { v: t.minutes, l: "M", name: "minutes" },
+    { v: t.seconds, l: "S", name: "seconds" },
+  ];
 };
 
 /*
