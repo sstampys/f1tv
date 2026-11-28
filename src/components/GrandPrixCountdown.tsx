@@ -25,13 +25,16 @@ const unitsFrom = (targetMs: number) => {
 
 const unitsFor = (targetMs: number) => {
   const t = unitsFrom(targetMs);
-  // All four units are always shown, zero-padded: d00 h00 m00 s03.
-  return [
-    { v: t.days, l: "D", name: "days" },
+  // Hours, minutes and seconds are always shown, zero-padded (h00 m00 s03);
+  // days appear only while there are any left.
+  const units = [];
+  if (t.days > 0) units.push({ v: t.days, l: "D", name: "days" });
+  units.push(
     { v: t.hours, l: "H", name: "hours" },
     { v: t.minutes, l: "M", name: "minutes" },
     { v: t.seconds, l: "S", name: "seconds" },
-  ];
+  );
+  return units;
 };
 
 /*
