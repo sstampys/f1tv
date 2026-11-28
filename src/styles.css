@@ -1059,7 +1059,10 @@ a.control:focus-visible,
 }
 .live-source__chevron {
   color: var(--mute);
-  pointer-events: none;
+}
+/* The whole trigger is a target: name, gap and chevron all open the picker. */
+.live-source__select {
+  cursor: pointer;
 }
 .player-controls {
   color: var(--player-text);

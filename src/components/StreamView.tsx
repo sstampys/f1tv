@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { X, Maximize2, Minimize2 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loader-circle-icon";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,25 @@ export default function StreamView({
     setStreamLoaded(false);
   };
 
+  // The chevron sits beside the native select, so a press on it would otherwise
+  // land on empty space. The whole trigger (name + chevron) opens the picker.
+  const sourceWrapRef = useRef<HTMLSpanElement>(null);
+  const openSourcePicker = (event: React.MouseEvent<HTMLSpanElement>) => {
+    const select = sourceWrapRef.current?.querySelector("select");
+    if (!select || event.target === select) return;
+    // Focus first: the control stays reachable for the keyboard even when the
+    // browser refuses to open the popup programmatically.
+    select.focus();
+    const picker = select as HTMLSelectElement & { showPicker?: () => void };
+    if (typeof picker.showPicker === "function") {
+      try {
+        picker.showPicker();
+      } catch {
+        /* not allowed in this context; the focus above is enough */
+      }
+    }
+  };
+
   const sourceOptions = sources.map((source) => ({
     value: source.src,
     label: source.label,
@@ -82,7 +102,11 @@ export default function StreamView({
             </h1>
             <div className="live-source">
               {showDropdown ? (
-                <span className="live-source__select">
+                <span
+                  className="live-source__select"
+                  ref={sourceWrapRef}
+                  onClick={openSourcePicker}
+                >
                   <SystemSelect
                     value={iframeSrc ?? ""}
                     options={sourceOptions}
