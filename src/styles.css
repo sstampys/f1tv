@@ -1049,6 +1049,8 @@ a.control:focus-visible,
 /* The source control reads as text with a small up/down chevron after the name:
    no underline, sized to the current value so the chevron sits right beside it. */
 .live-source .control {
+  /* Sub-heading colour: the source line sits under the heading, not beside it. */
+  color: var(--mute);
   text-decoration: none;
   field-sizing: content;
 }

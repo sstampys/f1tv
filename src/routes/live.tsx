@@ -142,8 +142,6 @@ export const Route = createFileRoute("/live")({
 function LiveRoute() {
   const { demo } = Route.useSearch();
   const [selected, setSelected] = useState<string | null>(null);
-  const [controlsVisible, setControlsVisible] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [streamLoaded, setStreamLoaded] = useState(false);
 
   // Stream links come from the shared SWR cache (short TTL, 30-60s). The sample
@@ -202,38 +200,7 @@ function LiveRoute() {
     setStreamPlaying(hasStream);
   }, [hasStream]);
 
-  // Auto-hide controls for embedded stream
-  useEffect(() => {
-    if (!hasStream) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const show = () => {
-      setControlsVisible(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setControlsVisible(false), 3000);
-    };
-    const events = [
-      "pointermove",
-      "pointerdown",
-      "mousemove",
-      "touchstart",
-      "touchmove",
-      "click",
-      "keydown",
-      "scroll",
-    ] as const;
-    show();
-    events.forEach((e) => document.addEventListener(e, show, { capture: true, passive: true }));
-    window.addEventListener("focus", show);
-    return () => {
-      clearTimeout(timer);
-      events.forEach((e) => document.removeEventListener(e, show, { capture: true }));
-      window.removeEventListener("focus", show);
-    };
-  }, [hasStream]);
-
   const handleIframeLoad = () => setStreamLoaded(true);
-
-  const toggleFullscreen = () => setIsFullscreen(!isFullscreen);
 
   // Nothing on air: an empty state that points back at the countdown, so the
   // page never looks broken.
@@ -274,13 +241,9 @@ function LiveRoute() {
           heading={heading}
           headingIsSession={sessionHeading !== null}
           streamLoaded={streamLoaded}
-          controlsVisible={controlsVisible}
-          isFullscreen={isFullscreen}
           setSelected={setSelected}
           setStreamLoaded={setStreamLoaded}
-          setIsFullscreen={setIsFullscreen}
           handleIframeLoad={handleIframeLoad}
-          toggleFullscreen={toggleFullscreen}
         />
       </Suspense>
     </div>
