@@ -2,10 +2,11 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   seasonsRes,
   scheduleRes,
+  qualifyingRes,
   findNextRace,
   formatRaceDateTime,
   isRaceCompleted,
-  type Race
+  type Race,
 } from "@/lib/jolpica-api";
 import { useState, useMemo, useRef, useEffect, Component, type ReactNode } from "react";
 import { useResource } from "@/lib/data/use-resource";
@@ -37,14 +38,16 @@ export const Route = createFileRoute("/schedule")({
       { property: "og:url", content: "https://www.f1box.org/schedule" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [
-      { rel: "canonical", href: "https://www.f1box.org/schedule" },
-    ],
+    links: [{ rel: "canonical", href: "https://www.f1box.org/schedule" }],
     scripts: [
       {
         children: earlyFetchScript([
           { url: ENDPOINTS.seasons, key: KEYS.seasons, ttl: TTL.completedSeason },
-          { url: ENDPOINTS.schedule(currentYear()), key: KEYS.schedule(currentYear()), ttl: scheduleTtl(currentYear()) },
+          {
+            url: ENDPOINTS.schedule(currentYear()),
+            key: KEYS.schedule(currentYear()),
+            ttl: scheduleTtl(currentYear()),
+          },
         ]),
       },
     ],
@@ -55,7 +58,11 @@ export const Route = createFileRoute("/schedule")({
 function SchedulePage() {
   const seasons = useResource(seasonsRes);
   const currentSeason = seasons.data?.[0];
-  return currentSeason ? <ScheduleSection currentSeason={currentSeason} /> : <div className="page" />;
+  return currentSeason ? (
+    <ScheduleSection currentSeason={currentSeason} />
+  ) : (
+    <div className="page" />
+  );
 }
 
 export function ScheduleSection({ currentSeason }: { currentSeason: string }) {
@@ -121,27 +128,35 @@ export function ScheduleSection({ currentSeason }: { currentSeason: string }) {
         </div>
 
         <div ref={listRef} className="contents">
-        <ScheduleBoundary key={season}>
-          {!schedule.data && !schedule.error ? (
-            <div className="page-container">
-              <LoadingSpinner className="mute" />
-              {slow && (
-                <Notice title="Still loading" message={loadErrorMessage(attemptError, "the schedule")} retry />
-              )}
-            </div>
-          ) : schedule.error ? (
-            <Notice title="Unable to load schedule" message={loadErrorMessage(schedule.error, "the schedule")} retry />
-          ) : schedule.data && schedule.data.length > 0 ? (
-            <RaceCalendar
-              key={season}
-              races={schedule.data}
-              nextRace={nextRace}
-              isCurrentSeason={season === currentSeason}
-            />
-          ) : (
-            <Notice title="No Races Scheduled" message="No races scheduled for this season." />
-          )}
-        </ScheduleBoundary>
+          <ScheduleBoundary key={season}>
+            {!schedule.data && !schedule.error ? (
+              <div className="page-container">
+                <LoadingSpinner className="mute" />
+                {slow && (
+                  <Notice
+                    title="Still loading"
+                    message={loadErrorMessage(attemptError, "the schedule")}
+                    retry
+                  />
+                )}
+              </div>
+            ) : schedule.error ? (
+              <Notice
+                title="Unable to load schedule"
+                message={loadErrorMessage(schedule.error, "the schedule")}
+                retry
+              />
+            ) : schedule.data && schedule.data.length > 0 ? (
+              <RaceCalendar
+                key={season}
+                races={schedule.data}
+                nextRace={nextRace}
+                isCurrentSeason={season === currentSeason}
+              />
+            ) : (
+              <Notice title="No Races Scheduled" message="No races scheduled for this season." />
+            )}
+          </ScheduleBoundary>
         </div>
       </section>
     </div>
@@ -165,7 +180,9 @@ class ScheduleBoundary extends Component<{ children: ReactNode }, { failed: bool
       return (
         <div className="page-container stack-tight">
           <p>Unable to display this season</p>
-          <p className="mute">The data for this season could not be shown. Pick another season above.</p>
+          <p className="mute">
+            The data for this season could not be shown. Pick another season above.
+          </p>
         </div>
       );
     }
@@ -189,6 +206,13 @@ function RaceCalendar({
   isCurrentSeason: boolean;
 }) {
   const nextRaceRound = nextRace?.round;
+  // This weekend's qualifying results, when they are already published: the
+  // row then opens straight onto the qualifying table.
+  const nextQualifying = useResource(
+    qualifyingRes(nextRace?.season ?? String(currentYear()), nextRace?.round ?? ""),
+    Boolean(nextRace),
+  );
+  const hasQualifying = Boolean(nextQualifying.data && nextQualifying.data.length > 0);
   const [showPast, setShowPast] = useState(false);
   const [pastMounted, setPastMounted] = useState(false);
   const pastRef = useRef<HTMLDivElement>(null);
@@ -219,13 +243,19 @@ function RaceCalendar({
   );
 
   const pastRaces = useMemo(
-    () => [...races].filter((race) => isRaceCompleted(race.date, race.time)).sort((a, b) => byDate(b, a)),
+    () =>
+      [...races]
+        .filter((race) => isRaceCompleted(race.date, race.time))
+        .sort((a, b) => byDate(b, a)),
     [races],
   );
 
   // An older season is entirely in the past, so there is nothing to toggle: the
   // whole calendar shows at once, in date order, with no control.
-  const wholeSeason = useMemo(() => (isCurrentSeason ? null : [...races].sort(byDate)), [races, isCurrentSeason]);
+  const wholeSeason = useMemo(
+    () => (isCurrentSeason ? null : [...races].sort(byDate)),
+    [races, isCurrentSeason],
+  );
 
   if (wholeSeason) {
     return (
@@ -240,7 +270,13 @@ function RaceCalendar({
   return (
     <>
       {upcomingRaces.map((race) => (
-        <RaceRow key={race.round} race={race} isNext={race.round === nextRaceRound} isCompleted={false} />
+        <RaceRow
+          key={race.round}
+          race={race}
+          isNext={race.round === nextRaceRound}
+          isCompleted={false}
+          qualifyingHref={race.round === nextRaceRound && hasQualifying}
+        />
       ))}
 
       {pastRaces.length > 0 && (
@@ -261,7 +297,13 @@ function RaceCalendar({
       {pastMounted && (
         <div id="past-races" className="contents" ref={pastRef}>
           {pastRaces.map((race) => (
-            <RaceRow key={race.round} race={race} isNext={race.round === nextRaceRound} isCompleted dropDown />
+            <RaceRow
+              key={race.round}
+              race={race}
+              isNext={race.round === nextRaceRound}
+              isCompleted
+              dropDown
+            />
           ))}
         </div>
       )}
@@ -274,21 +316,64 @@ function RaceRow({
   isNext,
   isCompleted,
   dropDown = false,
+  qualifyingHref = false,
 }: {
   race: Race;
   isNext: boolean;
   isCompleted: boolean;
   /** Reveal by dropping in from above (lists opened by a control). */
   dropDown?: boolean;
+  /** This weekend, with qualifying results published: link to that table. */
+  qualifyingHref?: boolean;
 }) {
   const status = isCompleted ? "Completed" : isNext ? "This weekend" : null;
   const reveal = dropDown ? "down" : "";
-  const when = formatRaceDateTime(race.date, race.time, { weekday: "short", month: "short", day: "numeric" });
+  const when = formatRaceDateTime(race.date, race.time, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
+  if (qualifyingHref) {
+    return (
+      <Link
+        to="/results/$year/$round"
+        params={{ year: race.season, round: race.round }}
+        search={{ session: "qualifying" }}
+        className="row link-row"
+        data-reveal={reveal}
+      >
+        <p className="row__label" aria-label={`Round ${race.round}`}>
+          {race.round}
+        </p>
+        <div className="row__body">
+          <p>
+            {race.raceName}
+            {status && <span className="mute"> · {status}</span>}
+            <span className="row__arrow" aria-hidden="true">
+              <ChevronRightIcon size={16} />
+            </span>
+          </p>
+          <p className="mute">
+            {race.Circuit.circuitName}, {race.Circuit.Location.locality},{" "}
+            {race.Circuit.Location.country} · {when}
+          </p>
+        </div>
+      </Link>
+    );
+  }
 
   if (isCompleted) {
     return (
-      <Link to="/results/$year/$round" params={{ year: race.season, round: race.round }} className="row link-row" data-reveal={reveal}>
-        <p className="row__label" aria-label={`Round ${race.round}`}>{race.round}</p>
+      <Link
+        to="/results/$year/$round"
+        params={{ year: race.season, round: race.round }}
+        className="row link-row"
+        data-reveal={reveal}
+      >
+        <p className="row__label" aria-label={`Round ${race.round}`}>
+          {race.round}
+        </p>
         <div className="row__body">
           <p>
             {race.raceName}
@@ -297,7 +382,8 @@ function RaceRow({
             </span>
           </p>
           <p className="mute">
-            {race.Circuit.circuitName}, {race.Circuit.Location.locality}, {race.Circuit.Location.country} · {when}
+            {race.Circuit.circuitName}, {race.Circuit.Location.locality},{" "}
+            {race.Circuit.Location.country} · {when}
           </p>
         </div>
       </Link>
@@ -306,14 +392,17 @@ function RaceRow({
 
   return (
     <div className="row">
-      <p className="row__label" aria-label={`Round ${race.round}`} data-reveal={reveal}>{race.round}</p>
+      <p className="row__label" aria-label={`Round ${race.round}`} data-reveal={reveal}>
+        {race.round}
+      </p>
       <div className="row__body">
         <p data-reveal={reveal}>
           {race.raceName}
           {status && <span className="mute"> · {status}</span>}
         </p>
         <p className="mute" data-reveal={reveal}>
-          {race.Circuit.circuitName}, {race.Circuit.Location.locality}, {race.Circuit.Location.country} · {when}
+          {race.Circuit.circuitName}, {race.Circuit.Location.locality},{" "}
+          {race.Circuit.Location.country} · {when}
         </p>
       </div>
     </div>
@@ -324,7 +413,9 @@ function Notice({ title, message, retry }: { title: string; message: string; ret
   return (
     <div className="page-container stack-tight">
       <p data-reveal>{title}</p>
-      <p className="mute" data-reveal>{message}</p>
+      <p className="mute" data-reveal>
+        {message}
+      </p>
       {retry && (
         <p data-reveal>
           <ControlButton onClick={() => window.location.reload()}>Try Again</ControlButton>

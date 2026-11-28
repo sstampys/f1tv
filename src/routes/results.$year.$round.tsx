@@ -26,18 +26,30 @@ import { ControlButton } from "@/components/ui/control-button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/results/$year/$round")({
-  validateSearch: (search: Record<string, unknown>) => ({}),
+  // `?session=qualifying` opens that tab directly, so a link from the schedule
+  // can land on the qualifying results.
+  validateSearch: (search: Record<string, unknown>): { session?: SessionKey } => {
+    const raw = String(search.session ?? "").toLowerCase();
+    if (raw === "qualifying" || raw === "practice" || raw === "sprint" || raw === "race") {
+      return { session: raw as SessionKey };
+    }
+    return {};
+  },
   head: () => ({
     meta: [
       { title: "Race Results" },
-      { name: "description", content: "Formula 1 race results with positions, points, and fastest laps." },
+      {
+        name: "description",
+        content: "Formula 1 race results with positions, points, and fastest laps.",
+      },
       { property: "og:title", content: "Race Results — F1Box" },
-      { property: "og:description", content: "Formula 1 race results with positions, points, and fastest laps." },
+      {
+        property: "og:description",
+        content: "Formula 1 race results with positions, points, and fastest laps.",
+      },
       { property: "og:type", content: "website" },
     ],
-    links: [
-      { rel: "canonical", href: "https://www.f1box.org/results" },
-    ],
+    links: [{ rel: "canonical", href: "https://www.f1box.org/results" }],
     scripts: [
       {
         children: earlyFetchScript([
@@ -48,7 +60,6 @@ export const Route = createFileRoute("/results/$year/$round")({
   }),
   component: ResultsPage,
 });
-
 
 /** The grid a session's table is drawn on, so the columns are fixed. */
 function tableVariant(tab: SessionKey): string {
@@ -74,7 +85,14 @@ function ResultsPage() {
   const sprint = useResource(sprintRes(year, round));
   const schedule = useResource(scheduleRes(year));
   const [race, setRace] = useState<Race | null>(null);
-  const [activeTab, setActiveTab] = useState<SessionKey>("race");
+  const { session: sessionParam } = Route.useSearch();
+  const [activeTab, setActiveTab] = useState<SessionKey>(sessionParam ?? "race");
+
+  // A link can change the requested session without remounting the page (for
+  // example a second link from the schedule): follow it.
+  useEffect(() => {
+    if (sessionParam) setActiveTab(sessionParam);
+  }, [sessionParam]);
 
   useEffect(() => {
     if (schedule.data) {
@@ -138,7 +156,8 @@ function ResultsPage() {
             <h1 data-reveal>{race?.raceName || "Race Results"}</h1>
             {race && (
               <p className="mute" data-reveal>
-                {race.Circuit.circuitName}, {race.Circuit.Location.locality}, {race.Circuit.Location.country}
+                {race.Circuit.circuitName}, {race.Circuit.Location.locality},{" "}
+                {race.Circuit.Location.country}
                 <br />
                 <SwapText value={formattedDate} />
               </p>
@@ -229,10 +248,13 @@ function SessionPanel({
   const { slow, error: attemptError } = useLoadTimeout(resourceKey, loading);
 
   const data = (
-    tab === "qualifying" ? qualifying :
-    tab === "practice" ? practice :
-    tab === "sprint" ? sprint :
-    results
+    tab === "qualifying"
+      ? qualifying
+      : tab === "practice"
+        ? practice
+        : tab === "sprint"
+          ? sprint
+          : results
   ) as (RaceResult | QualifyingResult | PracticeResult | SprintResult)[] | undefined;
 
   return (
@@ -311,7 +333,9 @@ function SessionSummary({
       const winnerLaps = winner.laps;
       const winnerTime = winner.Time?.time;
       const fastestLap = results.find((r) => r.FastestLap?.rank === "1");
-      const fastestLapDriver = fastestLap ? `${fastestLap.Driver.givenName} ${fastestLap.Driver.familyName}` : null;
+      const fastestLapDriver = fastestLap
+        ? `${fastestLap.Driver.givenName} ${fastestLap.Driver.familyName}`
+        : null;
       const fastestLapTime = fastestLap?.FastestLap?.Time?.time;
       const fastestLapNumber = fastestLap?.FastestLap?.lap;
 
@@ -323,10 +347,14 @@ function SessionSummary({
     } else if (activeTab === "qualifying" && qualifying && qualifying.length > 0) {
       const pole = qualifying[0];
       const poleTime = pole.Q3 || pole.Q2 || pole.Q1;
-      if (poleTime) parts.push(`Pole ${pole.Driver.givenName} ${pole.Driver.familyName} ${poleTime}`);
+      if (poleTime)
+        parts.push(`Pole ${pole.Driver.givenName} ${pole.Driver.familyName} ${poleTime}`);
     } else if (activeTab === "practice" && practice && practice.length > 0) {
       const fastest = practice[0];
-      if (fastest.time) parts.push(`Fastest ${fastest.Driver.givenName} ${fastest.Driver.familyName} ${fastest.time}`);
+      if (fastest.time)
+        parts.push(
+          `Fastest ${fastest.Driver.givenName} ${fastest.Driver.familyName} ${fastest.time}`,
+        );
     } else if (activeTab === "sprint" && sprint && sprint.length > 0) {
       const winner = sprint[0];
       const winnerLaps = winner.laps;
@@ -383,13 +411,31 @@ function RaceResultsTable({ results, race }: { results: RaceResult[]; race: Race
   return (
     <div className="results-table results-table--7col" role="table" aria-label="Race results">
       <div className="results-table__row results-table__head" role="row">
-        <div className="results-table__cell" role="columnheader" data-reveal>Pos</div>
-        <div className="results-table__cell" role="columnheader" data-reveal>Driver</div>
-        <div className="results-table__cell results-table__cell--team" role="columnheader" data-reveal>Team</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Grid</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Laps</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Time</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Pts</div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Pos
+        </div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Driver
+        </div>
+        <div
+          className="results-table__cell results-table__cell--team"
+          role="columnheader"
+          data-reveal
+        >
+          Team
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Grid
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Laps
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Time
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Pts
+        </div>
       </div>
       <div className="results-table__body" role="rowgroup">
         {results.map((result) => (
@@ -404,12 +450,28 @@ function QualifyingTable({ results }: { results: QualifyingResult[] }) {
   return (
     <div className="results-table results-table--6col" role="table" aria-label="Qualifying results">
       <div className="results-table__row results-table__head" role="row">
-        <div className="results-table__cell" role="columnheader" data-reveal>Pos</div>
-        <div className="results-table__cell" role="columnheader" data-reveal>Driver</div>
-        <div className="results-table__cell results-table__cell--team" role="columnheader" data-reveal>Team</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Q1</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Q2</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Q3</div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Pos
+        </div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Driver
+        </div>
+        <div
+          className="results-table__cell results-table__cell--team"
+          role="columnheader"
+          data-reveal
+        >
+          Team
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Q1
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Q2
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Q3
+        </div>
       </div>
       <div className="results-table__body" role="rowgroup">
         {results.map((result) => (
@@ -422,18 +484,42 @@ function QualifyingTable({ results }: { results: QualifyingResult[] }) {
 
 function PracticeTable({ results }: { results: PracticeResult[] }) {
   return (
-    <div className="results-table results-table--6col-practice" role="table" aria-label="Practice results">
+    <div
+      className="results-table results-table--6col-practice"
+      role="table"
+      aria-label="Practice results"
+    >
       <div className="results-table__row results-table__head" role="row">
-        <div className="results-table__cell" role="columnheader" data-reveal>Pos</div>
-        <div className="results-table__cell" role="columnheader" data-reveal>Driver</div>
-        <div className="results-table__cell results-table__cell--team" role="columnheader" data-reveal>Team</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Best Time</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Gap</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Laps</div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Pos
+        </div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Driver
+        </div>
+        <div
+          className="results-table__cell results-table__cell--team"
+          role="columnheader"
+          data-reveal
+        >
+          Team
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Best Time
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Gap
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Laps
+        </div>
       </div>
       <div className="results-table__body" role="rowgroup">
         {results.map((result) => (
-          <PracticeRow key={result.Driver.driverId} result={result} fastestTime={results[0]?.time} />
+          <PracticeRow
+            key={result.Driver.driverId}
+            result={result}
+            fastestTime={results[0]?.time}
+          />
         ))}
       </div>
     </div>
@@ -444,13 +530,31 @@ function SprintResultsTable({ results }: { results: SprintResult[] }) {
   return (
     <div className="results-table results-table--7col" role="table" aria-label="Sprint results">
       <div className="results-table__row results-table__head" role="row">
-        <div className="results-table__cell" role="columnheader" data-reveal>Pos</div>
-        <div className="results-table__cell" role="columnheader" data-reveal>Driver</div>
-        <div className="results-table__cell results-table__cell--team" role="columnheader" data-reveal>Team</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Grid</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Laps</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Time</div>
-        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>Pts</div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Pos
+        </div>
+        <div className="results-table__cell" role="columnheader" data-reveal>
+          Driver
+        </div>
+        <div
+          className="results-table__cell results-table__cell--team"
+          role="columnheader"
+          data-reveal
+        >
+          Team
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Grid
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Laps
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Time
+        </div>
+        <div className="results-table__cell results-table__num" role="columnheader" data-reveal>
+          Pts
+        </div>
       </div>
       <div className="results-table__body" role="rowgroup">
         {results.map((result) => (
@@ -470,7 +574,10 @@ function SprintResultsTable({ results }: { results: SprintResult[] }) {
  */
 function timeCellFor(position: string, status: string, raceTime: string): string {
   const isWinner = position === "1";
-  const isRetired = /ret|mechanical|accident|collision|engine|brakes|clutch|gearbox|electrical|oil leak|physical|throttle/i.test(status);
+  const isRetired =
+    /ret|mechanical|accident|collision|engine|brakes|clutch|gearbox|electrical|oil leak|physical|throttle/i.test(
+      status,
+    );
   const isDisqualified = /disqual/i.test(status);
   const isNotStarted = /did not start/i.test(status);
   const isNotClassified = /not classified/i.test(status);
@@ -504,20 +611,34 @@ function RaceResultRow({ result }: { result: RaceResult }) {
 
   return (
     <div className="results-table__row" role="row" data-reveal>
-      <div className="results-table__cell" role="cell">{position}</div>
+      <div className="results-table__cell" role="cell">
+        {position}
+      </div>
       <div className="results-table__cell" role="cell">
         <div className="driver">
           <div className="driver__name">
-            <p>{result.Driver.givenName} {result.Driver.familyName}</p>
+            <p>
+              {result.Driver.givenName} {result.Driver.familyName}
+            </p>
             <p className="mute">{getDriverNumber(result.Driver)}</p>
           </div>
         </div>
       </div>
-      <div className="results-table__cell results-table__cell--team" role="cell">{result.Constructor.name}</div>
-      <div className="results-table__cell results-table__num" role="cell">{gridPos}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.laps}</div>
-      <div className="results-table__cell results-table__num" role="cell">{timeCell}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.points}</div>
+      <div className="results-table__cell results-table__cell--team" role="cell">
+        {result.Constructor.name}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {gridPos}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.laps}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {timeCell}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.points}
+      </div>
     </div>
   );
 }
@@ -531,19 +652,31 @@ function QualifyingRow({ result }: { result: QualifyingResult }) {
 
   return (
     <div className="results-table__row" role="row" data-reveal>
-      <div className="results-table__cell" role="cell">{position}</div>
+      <div className="results-table__cell" role="cell">
+        {position}
+      </div>
       <div className="results-table__cell" role="cell">
         <div className="driver">
           <div className="driver__name">
-            <p>{result.Driver.givenName} {result.Driver.familyName}</p>
+            <p>
+              {result.Driver.givenName} {result.Driver.familyName}
+            </p>
             <p className="mute">{getDriverNumber(result.Driver)}</p>
           </div>
         </div>
       </div>
-      <div className="results-table__cell results-table__cell--team" role="cell">{result.Constructor.name}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.Q1 || ""}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.Q2 || ""}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.Q3 || ""}</div>
+      <div className="results-table__cell results-table__cell--team" role="cell">
+        {result.Constructor.name}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.Q1 || ""}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.Q2 || ""}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.Q3 || ""}
+      </div>
     </div>
   );
 }
@@ -565,19 +698,31 @@ function PracticeRow({ result, fastestTime }: { result: PracticeResult; fastestT
 
   return (
     <div className="results-table__row" role="row" data-reveal>
-      <div className="results-table__cell" role="cell">{position}</div>
+      <div className="results-table__cell" role="cell">
+        {position}
+      </div>
       <div className="results-table__cell" role="cell">
         <div className="driver">
           <div className="driver__name">
-            <p>{result.Driver.givenName} {result.Driver.familyName}</p>
+            <p>
+              {result.Driver.givenName} {result.Driver.familyName}
+            </p>
             <p className="mute">{getDriverNumber(result.Driver)}</p>
           </div>
         </div>
       </div>
-      <div className="results-table__cell results-table__cell--team" role="cell">{result.Constructor.name}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.time || ""}</div>
-      <div className="results-table__cell results-table__num" role="cell">{gapCell}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.laps || ""}</div>
+      <div className="results-table__cell results-table__cell--team" role="cell">
+        {result.Constructor.name}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.time || ""}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {gapCell}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.laps || ""}
+      </div>
     </div>
   );
 }
@@ -597,20 +742,34 @@ function SprintResultRow({ result }: { result: SprintResult }) {
 
   return (
     <div className="results-table__row" role="row" data-reveal>
-      <div className="results-table__cell" role="cell">{position}</div>
+      <div className="results-table__cell" role="cell">
+        {position}
+      </div>
       <div className="results-table__cell" role="cell">
         <div className="driver">
           <div className="driver__name">
-            <p>{result.Driver.givenName} {result.Driver.familyName}</p>
+            <p>
+              {result.Driver.givenName} {result.Driver.familyName}
+            </p>
             <p className="mute">{getDriverNumber(result.Driver)}</p>
           </div>
         </div>
       </div>
-      <div className="results-table__cell results-table__cell--team" role="cell">{result.Constructor.name}</div>
-      <div className="results-table__cell results-table__num" role="cell">{gridPos}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.laps}</div>
-      <div className="results-table__cell results-table__num" role="cell">{timeCell}</div>
-      <div className="results-table__cell results-table__num" role="cell">{result.points}</div>
+      <div className="results-table__cell results-table__cell--team" role="cell">
+        {result.Constructor.name}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {gridPos}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.laps}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {timeCell}
+      </div>
+      <div className="results-table__cell results-table__num" role="cell">
+        {result.points}
+      </div>
     </div>
   );
 }
@@ -620,7 +779,9 @@ function Notice({ title, message, retry }: { title: string; message: string; ret
   return (
     <div className="stack-tight">
       <p data-reveal>{title}</p>
-      <p className="mute" data-reveal>{message}</p>
+      <p className="mute" data-reveal>
+        {message}
+      </p>
       {retry && (
         <p data-reveal>
           <ControlButton onClick={() => window.location.reload()}>Try Again</ControlButton>
