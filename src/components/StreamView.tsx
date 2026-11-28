@@ -84,9 +84,11 @@ export default function StreamView({
     }
   };
 
+  // The list shows the language code beside each source; the control itself
+  // only ever shows the source name.
   const sourceOptions = sources.map((source) => ({
     value: source.src,
-    label: source.label,
+    label: source.language?.code ? `${source.label} (${source.language.code})` : source.label,
   }));
 
   // With one source the sub-line is plain text; when the heading already names
@@ -116,6 +118,7 @@ export default function StreamView({
                     options={sourceOptions}
                     onChange={handleSourceChange}
                     ariaLabel="Change stream source"
+                    displayLabel={currentSource?.label ?? ""}
                   />
                   {/* The chevron is its own reveal leaf so it rises into place
                       with the name beside it instead of popping in. */}

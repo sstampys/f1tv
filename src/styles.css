@@ -1054,6 +1054,33 @@ a.control:focus-visible,
   text-decoration: none;
   field-sizing: content;
 }
+/* A select whose closed text is drawn by us: the native control is transparent
+   and sits over the visible label, so options can carry more detail than the
+   value shown on the page. */
+.system-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.system-select__label {
+  color: inherit;
+}
+/* The live source line keeps the sub-heading colour on its visible text. */
+.live-source .system-select__label {
+  color: var(--mute);
+}
+.system-select .system-select__native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.system-select:focus-within .system-select__label {
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
 .live-source__select {
   display: inline-flex;
   align-items: center;

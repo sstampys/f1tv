@@ -23,9 +23,22 @@ type SystemSelectProps = {
   onChange: (value: string) => void;
   /** Accessible name; the native control has no visible label of its own. */
   ariaLabel: string;
+  /**
+   * What the closed control shows, when the options carry more detail than the
+   * value should (the live source list adds the language code to each option
+   * but the page shows only the source name). The native select stays in place,
+   * transparent, so picking and keyboard behaviour are unchanged.
+   */
+  displayLabel?: string;
 };
 
-export function SystemSelect({ value, options, onChange, ariaLabel }: SystemSelectProps) {
+export function SystemSelect({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  displayLabel,
+}: SystemSelectProps) {
   // True while the popup was opened with the pointer; a keyboard choice keeps
   // the focus (and its focus indicator) on the control.
   const pointerChoice = useRef(false);
@@ -43,9 +56,9 @@ export function SystemSelect({ value, options, onChange, ariaLabel }: SystemSele
     },
   });
 
-  return (
+  const select = (
     <select
-      className="control"
+      className={displayLabel === undefined ? "control" : "control system-select__native"}
       value={value}
       aria-label={ariaLabel}
       data-reveal
@@ -66,5 +79,19 @@ export function SystemSelect({ value, options, onChange, ariaLabel }: SystemSele
         </option>
       ))}
     </select>
+  );
+
+  if (displayLabel === undefined) return select;
+
+  // The visible text is ours; the native control sits invisibly on top of it, so
+  // the page shows the plain source name while the open list still carries the
+  // language codes.
+  return (
+    <span className="system-select">
+      <span className="system-select__label" aria-hidden="true">
+        {displayLabel}
+      </span>
+      {select}
+    </span>
   );
 }
