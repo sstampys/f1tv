@@ -9,18 +9,20 @@ import { useFocusRing } from "@/lib/focus-visible";
 
 const links = [
   { href: "/", label: "Countdown" },
+  { href: "/live", label: "Live" },
   { href: "/standings", label: "Standings" },
   { href: "/schedule", label: "Schedule" },
 ] as const;
 
 /** Prefetch a link's data on intent, respecting the cache and the limiter. */
 function prefetchFor(href: string, season?: string) {
-  // The countdown is always about the running season; the season routes show
-  // the season the visitor picked.
-  const year = href === "/" ? currentYear() : season || currentYear();
+  // Only the season routes carry data worth prefetching; the live page starts
+  // its stream list from the early script in its own head.
+  if (href !== "/standings" && href !== "/schedule") return;
+  const year = season || currentYear();
   prefetchResource(seasonsRes);
   if (href === "/standings") prefetchResource(driverStandingsRes(year));
-  else prefetchResource(scheduleRes(year)); // "/" and "/schedule" share the schedule
+  else prefetchResource(scheduleRes(year));
 }
 
 export function Navigation() {
@@ -52,10 +54,12 @@ export function Navigation() {
         <span className="site-nav__mark" aria-hidden="true" />
       </button>
       {links.map(({ href, label }, index) => {
-        // While a stream is playing the countdown entry is the live one.
-        const live = href === "/" && streamPlaying;
-        // The season routes keep the season the visitor is looking at.
-        const search = href === "/" || !season ? undefined : { season };
+        // The live entry is always in the pill; it highlights while a stream is
+        // actually playing, so leaving the page keeps it where the visitor left it.
+        const live = href === "/live" && streamPlaying;
+        // Only the season routes carry the season the visitor is looking at.
+        const carriesSeason = href === "/standings" || href === "/schedule";
+        const search = carriesSeason && season ? { season } : undefined;
         return (
           <Link
             key={href}
@@ -68,7 +72,7 @@ export function Navigation() {
             onPointerEnter={() => prefetchFor(href, season)}
             onFocus={() => prefetchFor(href, season)}
           >
-            {live ? "Live" : label}
+            {label}
           </Link>
         );
       })}

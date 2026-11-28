@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LegalRouteImport } from './routes/legal'
+import { Route as LiveRouteImport } from './routes/live'
 import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as StandingsRouteImport } from './routes/standings'
 import { Route as ResultsYearRoundRouteImport } from './routes/results.$year.$round'
@@ -29,6 +30,11 @@ const DemoRoute = DemoRouteImport.update({
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScheduleRoute = ScheduleRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
   '/legal': typeof LegalRoute
+  '/live': typeof LiveRoute
   '/schedule': typeof ScheduleRoute
   '/standings': typeof StandingsRoute
   '/results/$year/$round': typeof ResultsYearRoundRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
   '/legal': typeof LegalRoute
+  '/live': typeof LiveRoute
   '/schedule': typeof ScheduleRoute
   '/standings': typeof StandingsRoute
   '/results/$year/$round': typeof ResultsYearRoundRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/demo': typeof DemoRoute
   '/legal': typeof LegalRoute
+  '/live': typeof LiveRoute
   '/schedule': typeof ScheduleRoute
   '/standings': typeof StandingsRoute
   '/results/$year/$round': typeof ResultsYearRoundRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/demo'
     | '/legal'
+    | '/live'
     | '/schedule'
     | '/standings'
     | '/results/$year/$round'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/demo'
     | '/legal'
+    | '/live'
     | '/schedule'
     | '/standings'
     | '/results/$year/$round'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/demo'
     | '/legal'
+    | '/live'
     | '/schedule'
     | '/standings'
     | '/results/$year/$round'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DemoRoute: typeof DemoRoute
   LegalRoute: typeof LegalRoute
+  LiveRoute: typeof LiveRoute
   ScheduleRoute: typeof ScheduleRoute
   StandingsRoute: typeof StandingsRoute
   ResultsYearRoundRoute: typeof ResultsYearRoundRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/legal'
       fullPath: '/legal'
       preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/schedule': {
@@ -159,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DemoRoute: DemoRoute,
   LegalRoute: LegalRoute,
+  LiveRoute: LiveRoute,
   ScheduleRoute: ScheduleRoute,
   StandingsRoute: StandingsRoute,
   ResultsYearRoundRoute: ResultsYearRoundRoute,
