@@ -113,9 +113,12 @@ export default function StreamView({
                     onChange={handleSourceChange}
                     ariaLabel="Change stream source"
                   />
+                  {/* The chevron is its own reveal leaf so it rises into place
+                      with the name beside it instead of popping in. */}
                   <ChevronsUpDownIcon
                     size={12}
                     className="live-source__chevron"
+                    data-reveal
                     aria-hidden="true"
                   />
                 </span>
