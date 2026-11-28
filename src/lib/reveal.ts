@@ -445,6 +445,23 @@ export function playReveal(el: HTMLElement | null, delay = 0): void {
 export const PAGE_EXIT_EVENT = "f1box:exit";
 
 /**
+ * One-shot request to skip the page-exit fade for the navigation a press is
+ * about to start (the nav pill). The flag is fresh for a moment only, so a
+ * press that never navigates cannot swallow a later transition.
+ */
+let skipExitUntil = 0;
+
+export function skipExitFadeOnce(): void {
+  skipExitUntil = performance.now() + 1000;
+}
+
+export function consumeExitFadeSkip(): boolean {
+  if (performance.now() > skipExitUntil) return false;
+  skipExitUntil = 0;
+  return true;
+}
+
+/**
  * Fade the revealed leaves inside `root` out (same exit tokens the page
  * transition uses) and resolve when they are gone.
  *

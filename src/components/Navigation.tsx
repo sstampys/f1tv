@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useResource } from "@/lib/data/use-resource";
+import { skipExitFadeOnce } from "@/lib/reveal";
 import { hasLiveF1, streamsResource } from "@/lib/streams";
 import { prefetchResource } from "@/lib/data/use-resource";
 import { seasonsRes, scheduleRes, driverStandingsRes } from "@/lib/jolpica-api";
@@ -60,11 +61,18 @@ export function Navigation() {
     // Only an unmodified primary press navigates in this tab.
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
-    if (href !== path) setPendingPath(href);
+    if (href !== path) {
+      // Switch now: the router must not wait for the page-exit fade.
+      skipExitFadeOnce();
+      setPendingPath(href);
+    }
   };
 
   const prefer = (href: string) => {
-    if (href !== path) setPendingPath(href);
+    if (href !== path) {
+      skipExitFadeOnce();
+      setPendingPath(href);
+    }
   };
 
   // The logo in the pill is the theme switch. It reads the live class so it
