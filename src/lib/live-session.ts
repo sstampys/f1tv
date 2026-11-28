@@ -79,6 +79,20 @@ export function currentSessionLabel(
   return place ? `${place} ${label}` : label;
 }
 
+/** The next session anywhere in the calendar, with the race it belongs to. */
+export type NextSession = { race: Race; key: WeekendSessionKey; at: number };
+
+export function nextSession(races: Race[], now = Date.now()): NextSession | null {
+  let best: NextSession | null = null;
+  for (const race of races) {
+    for (const session of weekendSessions(race)) {
+      if (session.at <= now) continue;
+      if (!best || session.at < best.at) best = { race, key: session.key, at: session.at };
+    }
+  }
+  return best;
+}
+
 /** The next session start after `now`, for a single re-check timer. */
 export function nextSessionStart(race: Race | null | undefined, now = Date.now()): number | null {
   if (!race) return null;

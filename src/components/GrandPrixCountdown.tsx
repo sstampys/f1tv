@@ -1,21 +1,39 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import {
   seasonsRes,
   scheduleRes,
   findNextRace,
-  getTimeUntilRace,
   formatRaceDateTime,
-  type Race
+  type Race,
 } from "../lib/jolpica-api";
 import { useResource } from "../lib/data/use-resource";
 import { currentYear } from "../lib/data/config";
+import { nextSession, weekendSessions } from "../lib/live-session";
+import { weekendSessionLabel } from "../lib/session-labels";
 
-const unitsFor = (race: Race) => {
-  const t = getTimeUntilRace(race.date, race.time);
+const unitsFrom = (targetMs: number) => {
+  const diff = targetMs - Date.now();
+  if (!Number.isFinite(diff) || diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true };
+  }
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((diff % 3_600_000) / 60_000);
+  const seconds = Math.floor((diff % 60_000) / 1000);
+  return { days, hours, minutes, seconds, isPast: false };
+};
+
+const unitsFor = (targetMs: number) => {
+  const t = unitsFrom(targetMs);
   return [
     { v: t.days, l: "D", name: "days", hidden: t.days === 0 },
     { v: t.hours, l: "H", name: "hours", hidden: t.days === 0 && t.hours === 0 },
-    { v: t.minutes, l: "M", name: "minutes", hidden: t.days === 0 && t.hours === 0 && t.minutes === 0 },
+    {
+      v: t.minutes,
+      l: "M",
+      name: "minutes",
+      hidden: t.days === 0 && t.hours === 0 && t.minutes === 0,
+    },
     { v: t.seconds, l: "S", name: "seconds", hidden: false },
   ].filter((it) => !it.hidden);
 };
@@ -24,15 +42,32 @@ const unitsFor = (race: Race) => {
  * The only component that ticks. It owns the per-second state, so the label,
  * title, location and date above it never re-render, and the first render
  * already holds the real values: every unit mounts in the same commit.
+ *
+ * `target` is the next session's start. When it passes, `onDone` asks the page
+ * for the session after it — one timer, no polling.
  */
-const Ticker = memo(function Ticker({ race }: { race: Race }) {
-  const [units, setUnits] = useState(() => unitsFor(race));
+const Ticker = memo(function Ticker({
+  targetMs,
+  onDone,
+}: {
+  targetMs: number;
+  onDone: () => void;
+}) {
+  const [units, setUnits] = useState(() => unitsFor(targetMs));
 
   useEffect(() => {
-    setUnits(unitsFor(race));
-    const intervalId = setInterval(() => setUnits(unitsFor(race)), 1000);
+    setUnits(unitsFor(targetMs));
+    const intervalId = setInterval(() => {
+      const next = unitsFrom(targetMs);
+      if (next.isPast) {
+        clearInterval(intervalId);
+        onDone();
+        return;
+      }
+      setUnits(unitsFor(targetMs));
+    }, 1000);
     return () => clearInterval(intervalId);
-  }, [race]);
+  }, [targetMs, onDone]);
 
   return (
     <div
@@ -42,8 +77,12 @@ const Ticker = memo(function Ticker({ race }: { race: Race }) {
     >
       {units.map((it) => (
         <div key={it.l} className="countdown__unit">
-          <span className="countdown__value" data-reveal>{String(it.v).padStart(2, "0")}</span>
-          <span className="countdown__label" aria-hidden="true" data-reveal>{it.l}</span>
+          <span className="countdown__value" data-reveal>
+            {String(it.v).padStart(2, "0")}
+          </span>
+          <span className="countdown__label" aria-hidden="true" data-reveal>
+            {it.l}
+          </span>
         </div>
       ))}
     </div>
@@ -51,54 +90,86 @@ const Ticker = memo(function Ticker({ race }: { race: Race }) {
 });
 
 export function GrandPrixCountdown() {
-  // Next race is derived entirely from cached schedule data — no polling and no
-  // per-tick network activity. Both resources are SWR-cached (the early inline
-  // script usually started them before this code runs).
+  // Everything is derived from cached schedule data — no polling and no per-tick
+  // network activity. Both resources are SWR-cached (the early inline script
+  // usually started them before this code runs).
   const seasons = useResource(seasonsRes);
   const year = seasons.data?.[0] ?? currentYear();
   const schedule = useResource(scheduleRes(year));
   const races = schedule.data;
+
+  // Bumped when the session being counted to starts, so the next one is picked.
+  const [, setGeneration] = useState(0);
+  const advance = useCallback(() => setGeneration((g) => g + 1), []);
 
   if (!races && !schedule.error) {
     // Nothing to show yet: an empty frame, matching the server render exactly.
     return <section className="rows" />;
   }
 
-  const race = races ? findNextRace(races) : null;
+  const next = races ? nextSession(races, Date.now()) : null;
+  const race: Race | null = next?.race ?? (races ? findNextRace(races) : null);
 
   if (!race) {
     return (
       <section className="rows">
         <div className="page-container">
-          <p className="label-line" data-reveal>Race</p>
+          <p className="label-line" data-reveal>
+            Race
+          </p>
           <div className="facts">
-            <h1 className="statement" data-reveal>No upcoming races</h1>
-            <p className="mute" data-reveal>Check back when the new season is announced</p>
+            <h1 className="statement" data-reveal>
+              No upcoming races
+            </h1>
+            <p className="mute" data-reveal>
+              Check back when the new season is announced
+            </p>
           </div>
         </div>
       </section>
     );
   }
 
-  const isRaceWeek = getTimeUntilRace(race.date, race.time).days <= 7;
+  // The session being counted to: the next one on the calendar, or the race
+  // itself when the API published no session times.
+  const raceStartMs = weekendSessions(race).find((s) => s.key === "race")?.at ?? null;
+  const targetMs = next?.at ?? raceStartMs ?? NaN;
+  const sessionName = next ? weekendSessionLabel(next.key) : "Race";
+  const daysLeft = Number.isFinite(targetMs) ? Math.ceil((targetMs - Date.now()) / 86_400_000) : 99;
+  const isRaceWeek = daysLeft <= 7;
 
   return (
     <section className="rows" aria-labelledby="countdown-title">
       <div className="page-container">
         <p className="label-line" data-reveal>
-          Race{isRaceWeek && " · This week"}
+          {sessionName}
+          {isRaceWeek && " · This week"}
         </p>
         <div className="facts">
-          <h1 id="countdown-title" className="statement" data-reveal>{race.raceName}</h1>
+          <h1 id="countdown-title" className="statement" data-reveal>
+            {race.raceName}
+          </h1>
           <p className="mute" data-reveal>
-            {race.Circuit.circuitName}, {race.Circuit.Location.locality}, {race.Circuit.Location.country}
+            {race.Circuit.circuitName}, {race.Circuit.Location.locality},{" "}
+            {race.Circuit.Location.country}
           </p>
           <p className="mute" data-reveal>
-            {formatRaceDateTime(race.date, race.time, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+            {next
+              ? formatRaceDateTime(
+                  new Date(next.at).toISOString().slice(0, 10),
+                  new Date(next.at).toISOString().slice(11, 19),
+                  { weekday: "long", month: "long", day: "numeric", year: "numeric" },
+                )
+              : formatRaceDateTime(race.date, race.time, {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                })}
           </p>
         </div>
       </div>
-      <Ticker race={race} />
+      <Ticker targetMs={targetMs} onDone={advance} />
     </section>
   );
 }
