@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, useMemo } from "react";
-import { LiquidGlassButton } from "@/components/ui/apple-tahoe-liquid-glass-button";
-import { getSourceLanguage, type SourceLanguage } from "@/lib/source-language";
+import { useEffect, useMemo, useState } from "react";
+import StreamView, { type Source } from "@/components/StreamView";
+import { demoSources } from "@/lib/demo-sources";
 import { setStreamPlaying } from "@/lib/stream-status";
+import { getSourceLanguage } from "@/lib/source-language";
 import { request } from "@/lib/data/client";
 import { ENDPOINTS, KEYS } from "@/lib/data/config";
-import { SystemSelect } from "@/components/ui/system-select";
-import { LoadingSpinner } from "@/components/ui/loader-circle-icon";
+import { liveF1Streams, type Category } from "@/lib/streams";
 
 export const Route = createFileRoute("/demo")({
   validateSearch: (search: Record<string, unknown>): { demo?: "sample" | "ppv" } => {
@@ -25,70 +25,10 @@ export const Route = createFileRoute("/demo")({
       { property: "og:url", content: "https://www.f1box.org/demo" },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [
-      { rel: "canonical", href: "https://www.f1box.org/demo" },
-    ],
+    links: [{ rel: "canonical", href: "https://www.f1box.org/demo" }],
   }),
   component: DemoRoute,
 });
-
-type Substream = {
-  locale?: string | null;
-  source_tag?: string;
-  tag?: string;
-  iframe?: string;
-};
-
-type Stream = {
-  locale?: string | null;
-  id: number;
-  name: string;
-  uri_name: string;
-  iframe?: string;
-  tag?: string;
-  source_tag?: string;
-  substreams?: Substream[];
-  category_name: string;
-  always_live: number;
-  starts_at: number;
-  ends_at: number;
-};
-
-type Category = {
-  category: string;
-  streams: Stream[];
-};
-
-function isF1(s: Stream) {
-  const hay = s.name.toLowerCase();
-  return /\bf1\b|formula\s*1|grand\s*prix/.test(hay);
-}
-
-function labelOf(x: { source_tag?: string; tag?: string }) {
-  return (x.source_tag || x.tag || "Default").trim();
-}
-
-function isAppleTv(x: { source_tag?: string; tag?: string }) {
-  return /apple\s*tv|appletv|\batv\b/.test(labelOf(x).toLowerCase());
-}
-
-function isSkySports(x: { source_tag?: string; tag?: string }) {
-  return /sky\s*sports|\bsky\b/.test(labelOf(x).toLowerCase());
-}
-
-async function fetchF1Streams(): Promise<Stream[]> {
-  const data = await request<{ streams?: Category[] }>(KEYS.streams, ENDPOINTS.streams);
-  const cats: Category[] = data?.streams ?? [];
-  const now = Math.floor(Date.now() / 1000);
-  const all = cats.flatMap((c) =>
-    c.streams.map((s) => ({ ...s, category_name: s.category_name || c.category })),
-  );
-  const f1 = all.filter(isF1);
-  const live = f1.filter(
-    (s) => s.always_live === 1 || (s.starts_at - 900 <= now && s.ends_at >= now),
-  );
-  return live;
-}
 
 function extractIframeSrc(iframe?: string): string | null {
   if (!iframe) return null;
@@ -98,109 +38,50 @@ function extractIframeSrc(iframe?: string): string | null {
   return null;
 }
 
-type Source = { label: string; src: string; language: SourceLanguage | null };
-
-function buildSources(streams: Stream[]): Source[] {
-  const out: Source[] = [];
-  const seen = new Set<string>();
-  for (const s of streams) {
-    const candidates: Substream[] = [
-      { source_tag: s.source_tag, tag: s.tag, iframe: s.iframe, locale: s.locale },
-      ...(s.substreams ?? []),
-    ];
-    for (const c of candidates) {
-      const src = extractIframeSrc(c.iframe) ?? (c === candidates[0] ? `https://ppv.st/live/${s.uri_name}` : null);
-      if (!src || seen.has(src)) continue;
-      seen.add(src);
-      const label = labelOf(c);
-      out.push({ label, src, language: getSourceLanguage(label, src, c.locale) });
-    }
-  }
-  return out.sort((a, b) => rank(a) - rank(b));
-}
-
-function rank(s: Source) {
-  if (isSkySports({ source_tag: s.label })) return 0;
-  if (isAppleTv({ source_tag: s.label })) return 1;
-  return 2;
-}
-
-const DEMO_LABELS = ["Sky Sports", "Apple TV", "F1 TV Pro"];
-const DEMO_SAMPLE_SRCS = [
-  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-];
-
-function makeDemoStream(srcs: string[]): Stream[] {
-  if (!srcs.length) return [];
-  const [primary, ...rest] = srcs;
-  return [
-    {
-      id: -1,
-      name: "Demo Grand Prix",
-      uri_name: "demo/grand-prix",
-      category_name: "Motorsports",
-      always_live: 1,
-      starts_at: 0,
-      ends_at: 0,
-      source_tag: DEMO_LABELS[0],
-      tag: "Motorsports",
-      iframe: primary,
-      substreams: rest.map((src, i) => ({
-        source_tag: DEMO_LABELS[i + 1],
-        tag: "Motorsports",
-        iframe: src,
-      })),
-    },
-  ];
-}
-
-async function fetchDemoStreams(): Promise<Stream[]> {
+/** Three real embed URLs, drawn from the live list, so the demo exercises the
+ *  real player UI with the same dropdown. */
+async function fetchPpvSources(): Promise<Source[]> {
   const data = await request<{ streams?: Category[] }>(KEYS.streams, ENDPOINTS.streams);
-  const cats: Category[] = data?.streams ?? [];
-  const all = cats.flatMap((c) =>
-    c.streams.map((s) => ({ ...s, category_name: s.category_name || c.category })),
-  );
-  const alwaysLive = all.filter((s) => Number(s.always_live) === 1 && s.iframe);
-  const shuffled = [...alwaysLive].sort(() => Math.random() - 0.5).slice(0, 3);
-  const srcs = shuffled
-    .map((s) => extractIframeSrc(s.iframe))
-    .filter((s): s is string => Boolean(s));
-  return makeDemoStream(srcs);
+  const streams = liveF1Streams(data?.streams ?? []);
+  const out: Source[] = [];
+  for (const stream of streams) {
+    const src = extractIframeSrc(stream.iframe) ?? `https://ppv.st/live/${stream.uri_name}`;
+    if (out.some((s) => s.src === src)) continue;
+    const label = (stream.source_tag || stream.tag || "Default").trim();
+    out.push({ label, src, language: getSourceLanguage(label, src, stream.locale) });
+    if (out.length === 3) break;
+  }
+  return out.length ? out : demoSources;
 }
 
 function DemoRoute() {
   const { demo } = Route.useSearch();
-  const [streams, setStreams] = useState<Stream[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [ppvSources, setPpvSources] = useState<Source[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [streamLoaded, setStreamLoaded] = useState(false);
 
   useEffect(() => {
-    const demoMode = demo || "sample";
-    if (demoMode === "sample") {
-      setStreams(makeDemoStream(DEMO_SAMPLE_SRCS));
-      setLoading(false);
-      return;
-    }
-    if (demoMode === "ppv") {
-      let cancelled = false;
-      fetchDemoStreams()
-        .then((s) => {
-          if (!cancelled) {
-            setStreams(s);
-            setLoading(false);
-          }
-        })
-        .catch(() => setLoading(false));
-      return () => { cancelled = true; };
-    }
-    setStreams(makeDemoStream(DEMO_SAMPLE_SRCS));
-    setLoading(false);
+    if (demo !== "ppv") return;
+    let cancelled = false;
+    fetchPpvSources()
+      .then((list) => {
+        if (!cancelled) setPpvSources(list);
+      })
+      .catch(() => {
+        if (!cancelled) setPpvSources(demoSources);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [demo]);
 
-  const sources = buildSources(streams);
-  const iframeSrc = selected && sources.some((s) => s.src === selected) ? selected : (sources[0]?.src ?? null);
+  const sources = useMemo<Source[]>(
+    () => (demo === "ppv" ? (ppvSources ?? []) : demoSources),
+    [demo, ppvSources],
+  );
+
+  const iframeSrc =
+    selected && sources.some((s) => s.src === selected) ? selected : (sources[0]?.src ?? null);
   const currentSource = sources.find((source) => source.src === iframeSrc);
 
   useEffect(() => {
@@ -208,67 +89,52 @@ function DemoRoute() {
     return () => setStreamPlaying(false);
   }, [iframeSrc]);
 
-  const sourceOptions = useMemo(
-    () => sources.map((source) => ({
-      value: source.src,
-      label: source.language?.code ? `${source.label} (${source.language.code})` : source.label,
-    })),
-    [sources]
-  );
+  // Sample mode plays our own videos; ppv mode embeds the real pages.
+  const asDemo = demo === "ppv" ? "ppv" : "sample";
+
+  if (demo === "ppv" && !ppvSources) {
+    return (
+      <div className="page page--center">
+        <section className="rows">
+          <div className="page-container facts">
+            <h1 className="statement" data-reveal>
+              Demo Stream
+            </h1>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (!iframeSrc) {
+    return (
+      <div className="page page--center">
+        <section className="rows">
+          <div className="page-container facts">
+            <h1 className="statement" data-reveal>
+              Demo Stream
+            </h1>
+            <p className="mute" data-reveal>
+              No demo sources available.
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-ground">
-      <section className="stream-stage">
-        <div className="page-container facts stream-stage__head">
-          <h1 className="statement" data-reveal>Demo Stream</h1>
-          <p className="mute" data-reveal>Test the stream player with sample content</p>
-        </div>
-
-        <div className="page-container stream-stage__player">
-          {!loading && !iframeSrc ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '40vh', background: 'var(--ground)' }}>
-              <div className="mute" data-reveal>
-                <LoadingSpinner size={14} />
-              </div>
-            </div>
-          ) : null}
-
-          {iframeSrc ? (
-            <div className="stream-player" data-reveal>
-              {demo === "ppv" ? (
-                <iframe
-                  key={iframeSrc}
-                  src={iframeSrc}
-                  title={currentSource?.label ?? "Demo stream"}
-                  className="absolute inset-0 w-full h-full border-0 bg-player"
-                  allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                  allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              ) : (
-                <video
-                  key={iframeSrc}
-                  className="absolute inset-0 w-full h-full object-contain"
-                  src={iframeSrc}
-                  autoPlay
-                  controls
-                  playsInline
-                />
-              )}
-              {sources.length > 1 ? (
-                <div className="stream-player__source">
-                  <SystemSelect
-                    value={iframeSrc ?? ""}
-                    options={sourceOptions}
-                    onChange={setSelected}
-                    ariaLabel="Change stream source"
-                  />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </section>
-    </div>
+    <StreamView
+      demo={asDemo}
+      sources={sources}
+      iframeSrc={iframeSrc}
+      currentSource={currentSource}
+      heading="Demo Stream"
+      headingIsSession={false}
+      streamLoaded={streamLoaded}
+      setSelected={setSelected}
+      setStreamLoaded={setStreamLoaded}
+      handleIframeLoad={() => setStreamLoaded(true)}
+    />
   );
 }
