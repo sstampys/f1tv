@@ -205,9 +205,10 @@ function LiveRoute() {
   const currentSource = sources.find((source) => source.src === iframeSrc);
   const hasStream = !!iframeSrc;
 
+  // Sticky across pages: while a stream is on air the pill keeps "Live" at its
+  // head, so leaving the live page does not flip it back to the countdown.
   useEffect(() => {
     setStreamPlaying(hasStream);
-    return () => setStreamPlaying(false);
   }, [hasStream]);
 
   // Auto-hide controls for embedded stream
