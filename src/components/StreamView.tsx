@@ -11,7 +11,10 @@ type Props = {
   sources: Source[];
   iframeSrc: string | null;
   currentSource?: Source;
-  hasStream: boolean;
+  /** The heading: the session on now, or the stream name when nothing is on. */
+  heading: string;
+  /** False when the heading already shows the stream name (no session on air). */
+  headingIsSession: boolean;
   streamLoaded: boolean;
   controlsVisible: boolean;
   isFullscreen: boolean;
@@ -23,15 +26,22 @@ type Props = {
 };
 
 /**
- * The stream page body. Loaded lazily from the home route so the countdown page
- * never downloads the player, the source dropdown or their UI dependencies.
+ * The live page body: the label, the session heading, the source dropdown and
+ * the player, in one standard page container so the player's edges line up with
+ * the text above it.
+ *
+ * The player wrapper is a single reveal leaf. Nothing inside it carries
+ * `data-reveal` (the loading spinner opts out): a descendant leaf would make the
+ * engine treat the wrapper as a "wrapper" and show it at once, so the black
+ * player box would cut in before the text above it had faded.
  */
 export default function StreamView({
   demo,
   sources,
   iframeSrc,
   currentSource,
-  hasStream,
+  heading,
+  headingIsSession,
   streamLoaded,
   controlsVisible,
   isFullscreen,
@@ -48,26 +58,47 @@ export default function StreamView({
 
   const sourceOptions = sources.map((source) => ({
     value: source.src,
-    label: source.language?.code ? `${source.label} (${source.language.code})` : source.label,
+    label: source.label,
   }));
 
+  // With one source the sub-line is plain text; when the heading already names
+  // the stream (nothing on air) it is not repeated at all, but the line keeps
+  // its height either way so nothing moves.
+  const showDropdown = sources.length > 1;
+  const showSingleName = sources.length === 1 && headingIsSession;
+
   return (
-    <div className="stream-stage">
-        {/* Stream Header */}
-        <div className="page-container stream-stage__head">
-          <p className="label-line" data-reveal>Live stream{demo && " · Demo"}</p>
+    <div className="page">
+      <section className="rows">
+        {/* Stream header */}
+        <div className="page-container live-head">
+          <p className="label-line" data-reveal>
+            Live stream{demo && " · Demo"}
+          </p>
           <div className="facts">
-            <h1 className="statement" data-reveal>{currentSource?.label || "F1 Stream"}</h1>
-            {currentSource?.language && (
-              <p className="mute" data-reveal>
-                {currentSource.language.flag} {currentSource.language.name}
-              </p>
-            )}
+            <h1 className="statement" data-reveal>
+              {heading}
+            </h1>
+            <div className="live-source">
+              {showDropdown ? (
+                <SystemSelect
+                  value={iframeSrc ?? ""}
+                  options={sourceOptions}
+                  onChange={handleSourceChange}
+                  ariaLabel="Change stream source"
+                />
+              ) : showSingleName ? (
+                <p className="mute" data-reveal>
+                  {sources[0]?.label}
+                </p>
+              ) : null}
+            </div>
           </div>
         </div>
 
-        {/* Embedded Video Player */}
-        <div className="page-container stream-player stream-stage__player" data-reveal>
+        {/* The player: one reveal leaf, mounted immediately so the stream loads
+            while the wrapper is still transparent. */}
+        <div className="page-container stream-player" data-reveal="fade">
           {demo === "sample" ? (
             <video
               key={iframeSrc}
@@ -92,58 +123,52 @@ export default function StreamView({
             />
           )}
 
-          {/* Loading overlay */}
+          {/* Loading overlay — inside the wrapper's fade, so it can never pop in
+              on its own ahead of the player. */}
           {!streamLoaded && (
             <div className="absolute inset-0 flex items-center justify-center bg-player-overlay z-10">
               <div className="text-player-text">
-                <LoadingSpinner size={40} className="mx-auto block" />
+                <LoadingSpinner size={40} className="mx-auto block" reveal={false} />
               </div>
-            </div>
-          )}
-
-          {/* Source selector, top-left of the player. It hides with the player
-              controls, so it never sits over the picture while watching. */}
-          {hasStream && sources.length > 1 && (
-            <div
-              className={`stream-player__source transition-opacity duration-300 ${
-                controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
-              }`}
-            >
-              <SystemSelect
-                value={iframeSrc ?? ""}
-                options={sourceOptions}
-                onChange={handleSourceChange}
-                ariaLabel="Change stream source"
-              />
             </div>
           )}
 
           {/* Controls overlay */}
-          {hasStream && sources.length > 1 && (
-            <div
-              className={`player-controls absolute bottom-0 left-0 right-0 z-20 transition-opacity duration-300 px-4 pb-4 ${
-                controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
-              }`}
-            >
-              <div className="flex items-center justify-end">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={toggleFullscreen}
-                  aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                  className={controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
-                >
-                  {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-                </Button>
-              </div>
+          <div
+            className={`player-controls absolute bottom-0 left-0 right-0 z-20 transition-opacity duration-300 px-4 pb-4 ${
+              controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            <div className="flex items-center justify-end">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                className={controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"}
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="w-5 h-5" />
+                ) : (
+                  <Maximize2 className="w-5 h-5" />
+                )}
+              </Button>
             </div>
-          )}
+          </div>
 
           {/* Fullscreen overlay */}
           {isFullscreen && (
-            <div className="player-popup fixed inset-0 z-50 bg-player" onClick={() => setIsFullscreen(false)}>
+            <div
+              className="player-popup fixed inset-0 z-50 bg-player"
+              onClick={() => setIsFullscreen(false)}
+            >
               <div className="absolute top-4 right-4 z-60">
-                <Button variant="ghost" size="icon" onClick={() => setIsFullscreen(false)} aria-label="Exit fullscreen">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsFullscreen(false)}
+                  aria-label="Exit fullscreen"
+                >
                   <X className="w-6 h-6 text-player-text" />
                 </Button>
               </div>
@@ -172,19 +197,7 @@ export default function StreamView({
             </div>
           )}
         </div>
-
-        {/* Quick links below stream */}
-        <div className="page-container stream-links stream-stage__foot">
-          <a href="/standings" className="link" data-reveal>
-            Driver Standings
-          </a>
-          <a href="/schedule" className="link" data-reveal>
-            Race Schedule
-          </a>
-          <a href="/results" className="link" data-reveal>
-            Race Results
-          </a>
-        </div>
+      </section>
     </div>
   );
 }

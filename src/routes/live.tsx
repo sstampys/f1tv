@@ -2,45 +2,23 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getSourceLanguage, type SourceLanguage } from "@/lib/source-language";
 import { setStreamPlaying } from "@/lib/stream-status";
-import { useResource, type Resource } from "@/lib/data/use-resource";
-import { ENDPOINTS, KEYS, TTL } from "@/lib/data/config";
+import { useResource } from "@/lib/data/use-resource";
+import { ENDPOINTS, KEYS, TTL, currentYear } from "@/lib/data/config";
 import { earlyFetchScript } from "@/lib/data/early";
+import { scheduleRes } from "@/lib/jolpica-api";
+import {
+  allStreams,
+  liveF1Streams,
+  streamsResource,
+  type Category,
+  type Stream,
+  type Substream,
+} from "@/lib/streams";
+import { activeWeekendRace, currentSessionLabel, nextSessionStart } from "@/lib/live-session";
 
 // Stream page body is loaded on demand, so the countdown page never ships the
 // player, the source dropdown or their UI dependencies.
 const StreamView = lazy(() => import("@/components/StreamView"));
-
-type Substream = {
-  locale?: string | null;
-  source_tag?: string;
-  tag?: string;
-  iframe?: string;
-};
-
-type Stream = {
-  locale?: string | null;
-  id: number;
-  name: string;
-  uri_name: string;
-  iframe?: string;
-  tag?: string;
-  source_tag?: string;
-  substreams?: Substream[];
-  category_name: string;
-  always_live: number;
-  starts_at: number;
-  ends_at: number;
-};
-
-type Category = {
-  category: string;
-  streams: Stream[];
-};
-
-function isF1(s: Stream) {
-  const hay = s.name.toLowerCase();
-  return /\bf1\b|formula\s*1|grand\s*prix/.test(hay);
-}
 
 function labelOf(x: { source_tag?: string; tag?: string }) {
   return (x.source_tag || x.tag || "Default").trim();
@@ -52,26 +30,6 @@ function isAppleTv(x: { source_tag?: string; tag?: string }) {
 
 function isSkySports(x: { source_tag?: string; tag?: string }) {
   return /sky\s*sports|\bsky\b/.test(labelOf(x).toLowerCase());
-}
-
-const streamsResource: Resource<{ streams?: Category[] }> = {
-  key: KEYS.streams,
-  url: ENDPOINTS.streams,
-  ttl: TTL.streams,
-  parse: (raw) => raw,
-};
-
-function allStreams(cats: Category[]): Stream[] {
-  return cats.flatMap((c) =>
-    c.streams.map((s) => ({ ...s, category_name: s.category_name || c.category })),
-  );
-}
-
-function liveF1Streams(cats: Category[]): Stream[] {
-  const now = Math.floor(Date.now() / 1000);
-  return allStreams(cats)
-    .filter(isF1)
-    .filter((s) => s.always_live === 1 || (s.starts_at - 900 <= now && s.ends_at >= now));
 }
 
 function extractIframeSrc(iframe?: string): string | null {
@@ -205,6 +163,39 @@ function LiveRoute() {
   const currentSource = sources.find((source) => source.src === iframeSrc);
   const hasStream = !!iframeSrc;
 
+  // The schedule is already loaded elsewhere in the app (same resource, shared
+  // cache): it is only read here to name the session on now.
+  const schedule = useResource(scheduleRes(currentYear()));
+  const [now, setNow] = useState(() => Date.now());
+
+  // Re-check once when the next session starts, and whenever the tab comes back
+  // to the foreground. No polling, no re-render loop.
+  useEffect(() => {
+    const races = schedule.data ?? [];
+    const race = activeWeekendRace(races, now);
+    const next = nextSessionStart(race ?? races[0] ?? null, now);
+    if (next === null) return;
+    const delay = Math.min(Math.max(next - Date.now(), 0) + 1000, 2 ** 31 - 1);
+    const timer = setTimeout(() => setNow(Date.now()), delay);
+    return () => clearTimeout(timer);
+  }, [schedule.data, now]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  // The heading names the session on now ("Qatar Practice 2"); outside a race
+  // weekend (or when the times are not published) it falls back to the stream.
+  const sessionHeading = useMemo(
+    () => currentSessionLabel(activeWeekendRace(schedule.data ?? [], now), now),
+    [schedule.data, now],
+  );
+  const heading = sessionHeading ?? currentSource?.label ?? "F1 Stream";
+
   // Sticky across pages: while a stream is on air the pill keeps "Live" at its
   // head, so leaving the live page does not flip it back to the countdown.
   useEffect(() => {
@@ -280,7 +271,8 @@ function LiveRoute() {
           sources={sources}
           iframeSrc={iframeSrc}
           currentSource={currentSource}
-          hasStream={hasStream}
+          heading={heading}
+          headingIsSession={sessionHeading !== null}
           streamLoaded={streamLoaded}
           controlsVisible={controlsVisible}
           isFullscreen={isFullscreen}

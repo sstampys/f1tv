@@ -6,8 +6,10 @@
 /* Local files support external hosting; CDN fallbacks serve the uploaded fonts on Lovable. */
 @font-face {
   font-family: "SF Pro Display";
-  src: url("/fonts/SFPRODISPLAYREGULAR.OTF") format("opentype"),
-    url("/__l5e/assets-v1/cc8cebaf-12ab-4ac7-b476-9138687f2e9a/SFPRODISPLAYREGULAR.OTF") format("opentype");
+  src:
+    url("/fonts/SFPRODISPLAYREGULAR.OTF") format("opentype"),
+    url("/__l5e/assets-v1/cc8cebaf-12ab-4ac7-b476-9138687f2e9a/SFPRODISPLAYREGULAR.OTF")
+      format("opentype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -15,8 +17,10 @@
 
 @font-face {
   font-family: "SF Pro Display";
-  src: url("/fonts/SFPRODISPLAYMEDIUM.OTF") format("opentype"),
-    url("/__l5e/assets-v1/228f2b6e-b9db-452a-be0e-5db8c8277226/SFPRODISPLAYMEDIUM.OTF") format("opentype");
+  src:
+    url("/fonts/SFPRODISPLAYMEDIUM.OTF") format("opentype"),
+    url("/__l5e/assets-v1/228f2b6e-b9db-452a-be0e-5db8c8277226/SFPRODISPLAYMEDIUM.OTF")
+      format("opentype");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -24,8 +28,10 @@
 
 @font-face {
   font-family: "SF Pro Display";
-  src: url("/fonts/SFPRODISPLAYBOLD.OTF") format("opentype"),
-    url("/__l5e/assets-v1/10caa6ef-1b50-4107-90e0-cc1564f74c80/SFPRODISPLAYBOLD.OTF") format("opentype");
+  src:
+    url("/fonts/SFPRODISPLAYBOLD.OTF") format("opentype"),
+    url("/__l5e/assets-v1/10caa6ef-1b50-4107-90e0-cc1564f74c80/SFPRODISPLAYBOLD.OTF")
+      format("opentype");
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -38,7 +44,7 @@
 :root {
   /* :root */
   --ink: #000;
-  --mute: rgba(0, 0, 0, .45);
+  --mute: rgba(0, 0, 0, 0.45);
   --placeholder: #a3a3a3;
   --paper: #fcfcfc;
   --field: #f4f4f2;
@@ -46,17 +52,19 @@
   --soft-hover: #e8e8e6;
   --dark: #262626;
   --dark-hover: #000;
-  --media: rgba(0, 0, 0, .04);
+  --media: rgba(0, 0, 0, 0.04);
   --line-nav: #eeeeed;
   --line-hover: #eaeae8;
   --line-on: #d2d2d0;
 
   /* :root, html body */
-  --font: "Inter Variable", "Inter", -apple-system, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font:
+    "Inter Variable", "Inter", -apple-system, system-ui, "Helvetica Neue", Helvetica, Arial,
+    sans-serif;
   --t: 15px;
   --lh: 24px;
-  --tracking: .005em;
-  --tracking-tight: -.01em;
+  --tracking: 0.005em;
+  --tracking-tight: -0.01em;
 
   /* :root */
   --s1: 8px;
@@ -106,9 +114,9 @@
   --text-align: left;
 
   /* :root, .link, .nav__link */
-  --ease: cubic-bezier(.22, 1, .36, 1);
-  --t-ui: .15s;
-  --t-in: .7s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-ui: 0.15s;
+  --t-in: 0.7s;
   --t-theme: 250ms;
 
   /* .reveal, ye() in main-BVZYWS9J.js */
@@ -134,9 +142,15 @@
   --motion-intro-stagger: var(--motion-reveal-stagger);
 
   /* html.is-leaving #app, setTimeout(…, 220) */
-  --motion-exit-duration: .22s;
+  --motion-exit-duration: 0.22s;
   --motion-exit-ease: var(--ease);
   --motion-exit-safety: var(--t-in);
+
+  /* Live label in the nav pill: a slow, subtle opacity pulse while a session
+     is on air. Only the label's text element animates, so the pill never
+     moves or resizes. */
+  --live-pulse-period: 2.4s;
+  --live-pulse-min-opacity: 0.65;
 
   /* Compatibility aliases */
   --ground: var(--paper);
@@ -144,7 +158,7 @@
   --hover: var(--soft-hover);
   --ink-2: var(--mute);
   --ink-3: var(--mute);
-  --ink-4: rgba(0, 0, 0, .2);
+  --ink-4: rgba(0, 0, 0, 0.2);
   --hair: var(--line-on);
   --pill: var(--field);
   --max-w: var(--page);
@@ -162,14 +176,14 @@
   /* .film__btn */
   --player: var(--ink);
   --player-text: #fff;
-  --player-overlay: rgba(0, 0, 0, .8);
-  --film-control: rgba(40, 40, 40, .4);
-  --film-hover: rgba(40, 40, 40, .6);
+  --player-overlay: rgba(0, 0, 0, 0.8);
+  --film-control: rgba(40, 40, 40, 0.4);
+  --film-hover: rgba(40, 40, 40, 0.6);
   --film-blur: 12px;
   --error: #c4352b;
 
   /* Theme-driven colours (light values; overridden under .dark) */
-  --underline: rgba(0, 0, 0, .35);
+  --underline: rgba(0, 0, 0, 0.35);
   --logo: #000;
   --on-dark: #fff;
 
@@ -306,7 +320,8 @@
     overflow-x: clip;
     scrollbar-gutter: stable;
   }
-  html, body {
+  html,
+  body {
     margin: 0;
     padding: 0;
   }
@@ -321,11 +336,16 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  p, h1, h2, h3, figure {
+  p,
+  h1,
+  h2,
+  h3,
+  figure {
     margin: 0;
     font: inherit;
   }
-  strong, b {
+  strong,
+  b {
     font-weight: inherit;
     color: var(--ink);
   }
@@ -438,8 +458,34 @@
 }
 .site-nav__link:hover,
 .site-nav__link[aria-current="page"],
-.site-nav__link[data-live="true"] {
+.site-nav__link[data-live="true"],
+.site-nav__link[data-pending="true"] {
   color: var(--nav-ink);
+}
+/* The live label pulses its opacity only; colour still comes from the link. */
+.site-nav__live-label {
+  display: inline-block;
+  animation: live-pulse var(--live-pulse-period) ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: var(--live-pulse-min-opacity);
+  }
+}
+/* First load: let the pill's intro finish before the pulse starts. */
+.first-visit .site-nav__live-label {
+  animation-delay: var(--motion-intro-duration);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__live-label {
+    animation: none;
+    will-change: auto;
+  }
 }
 .site-nav__mark {
   display: block;
@@ -569,7 +615,9 @@
   opacity: 0.3;
   color: var(--mute);
   transform: translateX(0);
-  transition: transform var(--t-ui) var(--ease), opacity var(--t-ui) var(--ease);
+  transition:
+    transform var(--t-ui) var(--ease),
+    opacity var(--t-ui) var(--ease);
 }
 .link-row:hover .row__arrow {
   transform: translateX(0.35em);
@@ -974,7 +1022,8 @@ a.control:focus-visible,
     display: none;
   }
   .results-table--7col .results-table__cell:nth-child(4), /* Grid */
-  .results-table--7col .results-table__cell:nth-child(5) { /* Laps */
+  .results-table--7col .results-table__cell:nth-child(5) {
+    /* Laps */
     display: none;
   }
 }
@@ -986,6 +1035,16 @@ a.control:focus-visible,
   background: var(--player);
   aspect-ratio: 16 / 9;
   border-radius: var(--r-media);
+  /* No leftover promotion: the fade is a short opacity ramp and the wrapper must
+     behave like a plain box afterwards (fullscreen, iframe paint). */
+  will-change: auto;
+}
+/* Live page: the source line under the heading. It always reserves one line so
+   the heading and the player never move when it is empty or swapped. */
+.live-source {
+  display: flex;
+  align-items: baseline;
+  min-height: var(--lh);
 }
 .player-controls {
   color: var(--player-text);
@@ -1010,11 +1069,11 @@ a.control:focus-visible,
   top: calc(var(--s1) + 2px);
   left: calc(var(--s1) * 2);
   z-index: 2;
-  color: rgba(255, 255, 255, .6);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 12px;
   line-height: 18px;
   max-width: calc(100% - 2 * var(--s1));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 /* No underline on the player chip: the pill itself is the affordance, and the
    underline colour would have to be overridden for the dark chip anyway. */
@@ -1025,7 +1084,7 @@ a.control:focus-visible,
   text-overflow: ellipsis;
 }
 .stream-player__source .control:hover {
-  color: rgba(255, 255, 255, .8);
+  color: rgba(255, 255, 255, 0.8);
 }
 /* Player popups: the source picker fades in just after the player itself has
    revealed (top-to-bottom: header, player, then the overlay on the player), and
@@ -1047,9 +1106,13 @@ a.control:focus-visible,
     transform: translate3d(0, calc(-1 * var(--motion-reveal-distance)), 0);
   }
 }
-.player-popup { animation-name: player-fade-in; }
+.player-popup {
+  animation-name: player-fade-in;
+}
 @keyframes player-fade-in {
-  0% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .stream-player[data-in] .stream-player__source > *,

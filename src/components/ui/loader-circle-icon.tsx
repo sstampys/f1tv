@@ -138,9 +138,17 @@ LoaderCircleIcon.displayName = "LoaderCircleIcon";
 export function LoadingSpinner({
   size = 16,
   className,
+  reveal = true,
 }: {
   size?: number;
   className?: string;
+  /**
+   * Whether the spinner is its own reveal leaf. Inside a container that is
+   * itself a reveal leaf (the player wrapper) it must not be one: a descendant
+   * `[data-reveal]` would turn the container into a "wrapper" the engine shows
+   * at once, and the player would cut in instead of fading with the page.
+   */
+  reveal?: boolean;
 }) {
   const icon = useRef<LoaderCircleIconHandle>(null);
   const [mounted, setMounted] = useState(false);
@@ -161,7 +169,7 @@ export function LoadingSpinner({
       className={cn("inline-flex items-center justify-center", className)}
       role="status"
       aria-label="Loading"
-      data-reveal
+      data-reveal={reveal ? "" : undefined}
     >
       <LoaderCircleIcon ref={icon} size={size} aria-hidden="true" />
     </span>

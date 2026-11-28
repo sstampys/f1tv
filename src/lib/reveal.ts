@@ -62,10 +62,11 @@ function readTokens(): Tokens | null {
     exitDuration: num(get("--motion-exit-duration")),
     exitEase: get("--motion-exit-ease"),
   };
-  const ok = Object.values(tokens).every((v) => (typeof v === "number" ? Number.isFinite(v) : v !== ""));
+  const ok = Object.values(tokens).every((v) =>
+    typeof v === "number" ? Number.isFinite(v) : v !== "",
+  );
   return ok ? tokens : null;
 }
-
 
 /**
  * Run the reveal keyframes on one leaf. Only opacity and transform animate;
@@ -76,15 +77,24 @@ function readTokens(): Tokens | null {
  * WebKit to composite the animation).
  */
 function animateLeaf(el: HTMLElement, tokens: Tokens, delay: number): Animation {
+  const marker = el.getAttribute("data-reveal");
   const px = Math.round(parseFloat(tokens.distance)) || 0;
-  const y = el.getAttribute("data-reveal") === "down" ? -px : px;
-  return el.animate(
-    [
-      { opacity: tokens.opacityFrom, transform: `translate3d(0, ${y}px, 0)` },
-      { opacity: 1, transform: "translate3d(0, 0, 0)" },
-    ],
-    { duration: tokens.duration, easing: tokens.ease, delay, fill: "backwards" },
-  );
+  const y = marker === "down" ? -px : px;
+  // `data-reveal="fade"` is opacity only: used for the player wrapper, where a
+  // translate during the fade could soften the embedded video.
+  const frames =
+    marker === "fade"
+      ? [{ opacity: tokens.opacityFrom }, { opacity: 1 }]
+      : [
+          { opacity: tokens.opacityFrom, transform: `translate3d(0, ${y}px, 0)` },
+          { opacity: 1, transform: "translate3d(0, 0, 0)" },
+        ];
+  return el.animate(frames, {
+    duration: tokens.duration,
+    easing: tokens.ease,
+    delay,
+    fill: "backwards",
+  });
 }
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -144,7 +154,9 @@ export function visualOrder<T>(
   return rows.flatMap((row) =>
     row.groups
       .sort((a, b) => dir * (a.left - b.left))
-      .flatMap((group) => group.items.sort((a, b) => box(a).top - box(b).top || dir * (box(a).left - box(b).left))),
+      .flatMap((group) =>
+        group.items.sort((a, b) => box(a).top - box(b).top || dir * (box(a).left - box(b).left)),
+      ),
   );
 }
 
@@ -189,7 +201,8 @@ export function startReveal(): () => void {
     ]);
   };
 
-  const triggerLine = () => (tokens ? tokens.trigger * root.clientHeight + tokens.triggerOffset : 0);
+  const triggerLine = () =>
+    tokens ? tokens.trigger * root.clientHeight + tokens.triggerOffset : 0;
 
   type Queued = { el: HTMLElement; rect: DOMRectReadOnly };
   const pending = new Set<HTMLElement>();
@@ -205,10 +218,17 @@ export function startReveal(): () => void {
     const batch = queue.filter(({ el }) => el.isConnected && !isRevealed(el));
     queue = [];
     if (!batch.length || !tokens) return;
-    const ordered = visualOrder(batch, (q) => q.rect, rtl, (q) => q.el.parentElement);
+    const ordered = visualOrder(
+      batch,
+      (q) => q.rect,
+      rtl,
+      (q) => q.el.parentElement,
+    );
     const steps = ordered.length - 1;
     const interval = steps > tokens.cap ? (tokens.cap * tokens.stagger) / steps : tokens.stagger;
-    const waits = ordered.map(({ el }) => whenImagesReady(el)).filter((w): w is Promise<void> => w !== null);
+    const waits = ordered
+      .map(({ el }) => whenImagesReady(el))
+      .filter((w): w is Promise<void> => w !== null);
     const run = () => ordered.forEach(({ el }, index) => fadeIn(el, index * interval));
     if (waits.length) void Promise.all(waits).then(run);
     else run();
@@ -362,10 +382,11 @@ export function startReveal(): () => void {
     const leaves = [...document.querySelectorAll<HTMLElement>(LEAF)].filter(isRevealed);
     exited = leaves.map((el) => ({
       el,
-      animation: el.animate(
-        [{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }],
-        { duration: tokens.exitDuration, easing: tokens.exitEase, fill: "forwards" },
-      ),
+      animation: el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], {
+        duration: tokens.exitDuration,
+        easing: tokens.exitEase,
+        fill: "forwards",
+      }),
     }));
     await Promise.all(exited.map(({ animation }) => animation.finished.catch(() => {})));
   };

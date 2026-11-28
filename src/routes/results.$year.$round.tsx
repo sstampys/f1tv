@@ -19,6 +19,7 @@ import { useResource } from "@/lib/data/use-resource";
 import { ENDPOINTS, KEYS, TTL, resultsTtl } from "@/lib/data/config";
 import { earlyFetchScript } from "@/lib/data/early";
 import { loadErrorMessage, useLoadTimeout } from "@/lib/data/load-error";
+import { sessionLabel } from "@/lib/session-labels";
 import { Link } from "@tanstack/react-router";
 import { LoadingSpinner } from "@/components/ui/loader-circle-icon";
 import { ControlButton } from "@/components/ui/control-button";
@@ -48,10 +49,6 @@ export const Route = createFileRoute("/results/$year/$round")({
   component: ResultsPage,
 });
 
-/** The name of a session, as the tab row writes it. */
-function sessionLabel(tab: SessionKey): string {
-  return tab.charAt(0).toUpperCase() + tab.slice(1);
-}
 
 /** The grid a session's table is drawn on, so the columns are fixed. */
 function tableVariant(tab: SessionKey): string {

@@ -1,5 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useStreamPlaying } from "@/lib/stream-status";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useResource } from "@/lib/data/use-resource";
+import { hasLiveF1, streamsResource } from "@/lib/streams";
 import { prefetchResource } from "@/lib/data/use-resource";
 import { seasonsRes, scheduleRes, driverStandingsRes } from "@/lib/jolpica-api";
 import { currentYear } from "@/lib/data/config";
@@ -27,11 +29,43 @@ function prefetchFor(href: string, season?: string) {
 
 export function Navigation() {
   const location = useLocation();
-  const streamPlaying = useStreamPlaying();
+  // The one "is live" rule lives in lib/streams (the live page renders the
+  // same cached resource), so the pill and the page can never disagree.
+  const streamsState = useResource(streamsResource);
+  const streamPlaying = hasLiveF1(streamsState.data?.streams);
   // The season on screen, so the pill carries it to the next page.
   const season = useSeason();
   // The theme switch shows its focus indicator for keyboard users only.
   const focusRing = useFocusRing();
+
+  // Instant highlight: the pressed link takes the active colour on the press
+  // frame, before the route changes (the same "state first, work after" the
+  // lists use). The router is still the source of truth — as soon as it lands
+  // on a path, this pending value is dropped, so back/forward and failed
+  // navigations always end on the real route.
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const path = location.pathname;
+  useEffect(() => {
+    setPendingPath(null);
+  }, [path]);
+  useEffect(() => {
+    if (pendingPath === null) return;
+    // A navigation that never completes must not leave a stale highlight.
+    const timer = window.setTimeout(() => setPendingPath(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [pendingPath]);
+  const activePath = pendingPath ?? path;
+
+  const press = (href: string, event: ReactPointerEvent<HTMLAnchorElement>) => {
+    // Only an unmodified primary press navigates in this tab.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if (href !== path) setPendingPath(href);
+  };
+
+  const prefer = (href: string) => {
+    if (href !== path) setPendingPath(href);
+  };
 
   // The logo in the pill is the theme switch. It reads the live class so it
   // always flips from what is actually applied.
@@ -58,6 +92,9 @@ export function Navigation() {
       {(streamPlaying ? [LIVE, STANDINGS, SCHEDULE] : [COUNTDOWN, STANDINGS, SCHEDULE]).map(
         ({ href, label }, index) => {
           const live = href === "/live" && streamPlaying;
+          // The pulse belongs to the live page itself; on every other page the
+          // entry is a plain link.
+          const pulsing = live && path === "/live";
           // Only the season routes carry the season the visitor is looking at.
           const carriesSeason = href === "/standings" || href === "/schedule";
           const search = carriesSeason && season ? { season } : undefined;
@@ -66,14 +103,20 @@ export function Navigation() {
               key={href}
               to={href}
               search={search}
-              aria-current={location.pathname === href ? "page" : undefined}
+              aria-current={activePath === href ? "page" : undefined}
               data-live={live ? "true" : undefined}
+              data-pending={pendingPath === href ? "true" : undefined}
               className="site-nav__link"
               style={{ "--i": index + 1 }}
+              onPointerDown={(event) => press(href, event)}
+              onTouchStart={() => prefer(href)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") prefer(href);
+              }}
               onPointerEnter={() => prefetchFor(href, season)}
               onFocus={() => prefetchFor(href, season)}
             >
-              {label}
+              {pulsing ? <span className="site-nav__live-label">{label}</span> : label}
             </Link>
           );
         },
