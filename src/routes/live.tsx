@@ -110,11 +110,19 @@ function demoPpvStreams(cats: Category[]): Stream[] {
 }
 
 export const Route = createFileRoute("/live")({
-  validateSearch: (search: Record<string, unknown>): { demo?: "sample" | "ppv" } => {
+  validateSearch: (search: Record<string, unknown>): { demo?: "sample" | "ppv"; now?: string } => {
     const raw = String(search.demo ?? "").toLowerCase();
-    if (raw === "ppv") return { demo: "ppv" };
-    if (raw === "1" || raw === "true" || raw === "sample") return { demo: "sample" };
-    return {};
+    const demo =
+      raw === "ppv"
+        ? ("ppv" as const)
+        : raw === "1" || raw === "true" || raw === "sample"
+          ? ("sample" as const)
+          : undefined;
+    // Development only (the /democountdown route): pretend the clock is at this
+    // instant so the heading reads as a session that has just started. In a
+    // production build the parameter is ignored, so live behaviour is unchanged.
+    const now = import.meta.env.DEV && typeof search.now === "string" ? search.now : undefined;
+    return { ...(demo ? { demo } : {}), ...(now ? { now } : {}) };
   },
   head: () => ({
     meta: [
@@ -140,7 +148,7 @@ export const Route = createFileRoute("/live")({
 });
 
 function LiveRoute() {
-  const { demo } = Route.useSearch();
+  const { demo, now: nowParam } = Route.useSearch();
   const [selected, setSelected] = useState<string | null>(null);
   const [streamLoaded, setStreamLoaded] = useState(false);
 
@@ -164,7 +172,10 @@ function LiveRoute() {
   // The schedule is already loaded elsewhere in the app (same resource, shared
   // cache): it is only read here to name the session on now.
   const schedule = useResource(scheduleRes(currentYear()));
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => {
+    const fixed = nowParam ? Date.parse(nowParam) : NaN;
+    return Number.isFinite(fixed) ? fixed : Date.now();
+  });
 
   // Re-check once when the next session starts, and whenever the tab comes back
   // to the foreground. No polling, no re-render loop.

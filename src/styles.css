@@ -1184,6 +1184,23 @@ a.control:focus-visible,
 .live-source__chevron {
   color: var(--mute);
 }
+/* Development-only marker on /democountdown: fixed, above everything, and it
+   never shifts the page (it sits in its own corner). */
+.demo-mode-badge {
+  position: fixed;
+  right: var(--m);
+  bottom: var(--m);
+  z-index: 60;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line-nav);
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 18px;
+  pointer-events: none;
+}
 /* The whole trigger is a target: name, gap and chevron all open the picker. */
 .live-source__select {
   cursor: pointer;
