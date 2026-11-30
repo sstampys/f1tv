@@ -487,6 +487,92 @@
     will-change: auto;
   }
 }
+
+/* /countdowndemo only: the countdown leaves before the player enters, while
+   the pill resizes and swaps its label without changing height or spacing. */
+.countdown-demo__countdown--exiting {
+  animation: countdowndemo-content-out var(--motion-reveal-duration) var(--motion-reveal-ease)
+    forwards;
+}
+.countdown-demo__live {
+  animation: countdowndemo-content-in var(--motion-reveal-duration) var(--motion-reveal-ease) both;
+}
+.site-nav--demo-resizing,
+.site-nav__demo-status {
+  transition: width var(--motion-reveal-duration) var(--motion-reveal-ease);
+}
+.site-nav__demo-label {
+  position: relative;
+  display: inline-block;
+  height: var(--lh);
+}
+.site-nav__demo-countdown,
+.site-nav__demo-live {
+  display: inline-block;
+  white-space: nowrap;
+}
+.site-nav__demo-countdown {
+  transition: opacity var(--motion-reveal-duration) var(--motion-reveal-ease);
+}
+.site-nav__demo-live {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+.site-nav__demo-label--resize-start .site-nav__demo-countdown,
+.site-nav__demo-label--resizing .site-nav__demo-countdown,
+.site-nav__demo-label--entering .site-nav__demo-countdown,
+.site-nav__demo-label--live .site-nav__demo-countdown {
+  opacity: 0;
+}
+.site-nav__demo-label--entering .site-nav__demo-live {
+  animation: countdowndemo-label-in var(--motion-reveal-duration) var(--motion-reveal-ease) forwards;
+}
+.site-nav__demo-label--live .site-nav__demo-countdown {
+  position: absolute;
+}
+.site-nav__demo-label--live .site-nav__demo-live {
+  position: relative;
+  opacity: 1;
+}
+@keyframes countdowndemo-content-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes countdowndemo-content-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes countdowndemo-label-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .countdown-demo__countdown--exiting,
+  .countdown-demo__live,
+  .site-nav__demo-label--entering .site-nav__demo-live {
+    animation: none;
+  }
+  .site-nav--demo-resizing,
+  .site-nav__demo-status,
+  .site-nav__demo-countdown {
+    transition: none;
+  }
+}
+
 .site-nav__mark {
   display: block;
   width: var(--nav-mark);

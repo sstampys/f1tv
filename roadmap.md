@@ -9,3 +9,8 @@
 
 - [x] Center the player between the screen's top and bottom edges on live and demo.
 - [ ] Keep the text above the player left aligned.
+
+## Countdown demo transition
+
+- [x] Fade countdown content out before fading the Live content in.
+- [x] Resize the pill, swap its label, then start the Live pulse; reduced motion is instant.
