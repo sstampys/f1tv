@@ -501,6 +501,12 @@
 .site-nav__demo-status {
   transition: width var(--motion-reveal-duration) var(--motion-reveal-ease);
 }
+/* The outgoing label is clipped by its own shrinking link: while the pill
+   narrows from "Countdown" to "Live" the text would otherwise spill into
+   Standings before it has finished fading. */
+.site-nav__demo-status {
+  overflow: hidden;
+}
 .site-nav__demo-label {
   position: relative;
   display: inline-block;

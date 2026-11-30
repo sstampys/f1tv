@@ -228,9 +228,7 @@ export function Navigation() {
               onFocus={() => prefetchFor(href, season)}
             >
               {demoStatusLink ? (
-                <span
-                  className={`site-nav__demo-label site-nav__demo-label--${demoPillPhase}`}
-                >
+                <span className={`site-nav__demo-label site-nav__demo-label--${demoPillPhase}`}>
                   <span
                     ref={countdownLabelRef}
                     className="site-nav__demo-countdown"
