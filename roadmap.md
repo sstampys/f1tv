@@ -14,3 +14,5 @@
 
 - [x] Fade countdown content out before fading the Live content in.
 - [x] Resize the pill, swap its label, then start the Live pulse; reduced motion is instant.
+- [x] Use the shared upward reveal for the player in the top-to-bottom sequence.
+- [x] Give the demo pill's Live label full contrast.

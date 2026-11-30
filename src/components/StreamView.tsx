@@ -25,6 +25,8 @@ function withAutoplayMuted(src: string): string {
 
 type Props = {
   demo?: "sample" | "ppv";
+  /** The demo countdown uses the shared upward reveal; other players stay fade-only. */
+  playerReveal?: "fade" | "up";
   sources: Source[];
   iframeSrc: string | null;
   currentSource?: Source;
@@ -50,6 +52,7 @@ type Props = {
  */
 export default function StreamView({
   demo,
+  playerReveal = "fade",
   sources,
   iframeSrc,
   currentSource,
@@ -140,7 +143,10 @@ export default function StreamView({
 
         {/* The player: one reveal leaf, mounted immediately so the stream loads
             while the wrapper is still transparent. */}
-        <div className="page-container stream-player" data-reveal="fade">
+        <div
+          className="page-container stream-player"
+          data-reveal={playerReveal === "up" ? "" : "fade"}
+        >
           {demo === "sample" ? (
             <video
               key={iframeSrc}

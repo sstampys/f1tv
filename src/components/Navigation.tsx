@@ -212,7 +212,7 @@ export function Navigation() {
               search={search}
               aria-current={activePath === href ? "page" : undefined}
               aria-label={demoStatusLink ? (streamPlaying ? "Live" : "Countdown") : undefined}
-              data-live={pulsing ? "true" : undefined}
+              data-live={pulsing || (demoStatusLink && streamPlaying) ? "true" : undefined}
               data-pending={pendingPath === href ? "true" : undefined}
               className={`site-nav__link${demoStatusLink ? " site-nav__demo-status" : ""}`}
               style={{

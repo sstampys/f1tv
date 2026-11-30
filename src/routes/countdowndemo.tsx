@@ -102,6 +102,7 @@ function CountdownDemo() {
     <div className="countdown-demo__live">
       <StreamView
         demo="sample"
+        playerReveal="up"
         sources={demoSources}
         iframeSrc={iframeSrc}
         currentSource={currentSource}
