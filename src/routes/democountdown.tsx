@@ -10,9 +10,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
  * route itself stays registered but redirects home outside development, so a
  * production URL never renders the demo.
  */
-const DemoBody = import.meta.env.DEV
-  ? lazy(() => import("@/components/demo/demo-countdown-body"))
-  : null;
+const DemoBody = import.meta.env.DEV ? lazy(() => import("@/components/CountdownToLive")) : null;
 
 export const Route = createFileRoute("/democountdown")({
   beforeLoad: () => {
@@ -31,8 +29,13 @@ function DemoCountdownRoute() {
   useEffect(() => setMounted(true), []);
   if (!DemoBody || !mounted) return null;
   return (
-    <Suspense fallback={null}>
-      <DemoBody />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <DemoBody />
+      </Suspense>
+      <p className="demo-mode-badge" aria-hidden="true">
+        Demo mode
+      </p>
+    </>
   );
 }

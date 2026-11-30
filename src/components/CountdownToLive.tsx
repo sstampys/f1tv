@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { GrandPrixCountdown } from "@/components/GrandPrixCountdown";
 import { seasonsRes, scheduleRes } from "@/lib/jolpica-api";
 import { hasLiveF1, streamsResource } from "@/lib/streams";
@@ -8,18 +8,20 @@ import { currentYear } from "@/lib/data/config";
 import { nextSession } from "@/lib/live-session";
 
 /**
- * Development-only body of /democountdown.
+ * The countdown with three seconds left, handing over to the real Live page.
  *
- * It shows the production countdown with three seconds left and, when it hits
- * zero, navigates to the real Live page, so the page-exit fade, the reveal
- * order, the player fade, the pill switching to Live and its pulse are all the
- * production ones — nothing here imitates them.
- *
- * Loaded through a dev-guarded dynamic import (see the route file): the
- * production build drops the import, so this module never ships.
+ * Used by /countdowndemo (public) and, behind a dev-only guard, by
+ * /democountdown (the development preview). Because it navigates to /live, the
+ * page-exit fade, the reveal order, the player fade, the pill switching to Live
+ * and its pulse are all the production ones — nothing here imitates them.
  */
-export default function DemoCountdownBody() {
+export default function CountdownToLive() {
   const navigate = useNavigate();
+  // The route this countdown belongs to. If the person leaves while the clock
+  // is still running, the page can stay mounted for the exit fade; the browser
+  // URL has already changed by then, so this stops the old timer from hijacking
+  // the navigation with a late handover to /live.
+  const startPath = useRef(typeof window === "undefined" ? null : window.location.pathname);
 
   // Three seconds on the clock, anchored on the first paint so the opening
   // frame really reads 03 (the shared clock floors its seconds). A fresh visit
@@ -39,6 +41,8 @@ export default function DemoCountdownBody() {
   const streams = useResource(streamsResource);
 
   const goLive = () => {
+    // A navigation that started while the clock was running wins.
+    if (startPath.current !== null && window.location.pathname !== startPath.current) return;
     if (!hasLiveF1(streams.data?.streams)) {
       void navigate({ to: "/live", search: { demo: "sample" } });
       return;
@@ -58,9 +62,6 @@ export default function DemoCountdownBody() {
   return (
     <div className="page page--center">
       <GrandPrixCountdown countTo={target} onSessionStart={goLive} fallbackHeading="Live" />
-      <p className="demo-mode-badge" aria-hidden="true">
-        Demo mode
-      </p>
     </div>
   );
 }
