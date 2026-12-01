@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { fadeOutList } from "@/lib/reveal";
 import {
   seasonsRes,
   driverStandingsRes,
@@ -109,15 +110,20 @@ export function StandingsSection({ currentSeason }: { currentSeason: string }) {
     if (hasData) setTabsReady(true);
   }, [hasData]);
 
-  // No delay: the season or tab swaps in the same frame and the incoming table
-  // fades in with the reveal engine's normal stagger.
+  // The visible table fades out first (shared exit tokens), then the season or
+  // tab swaps and the incoming table fades in with the normal reveal stagger.
+  // The tab strip sits outside listRef, so it never fades.
+  const listRef = useRef<HTMLDivElement>(null);
   const handleSeason = (next: string) => {
-    navigate({ to: "/standings", search: { season: next }, replace: true });
+    if (next === season) return;
+    void fadeOutList(listRef.current).then(() => {
+      navigate({ to: "/standings", search: { season: next }, replace: true });
+    });
   };
 
   const handleTab = (next: string) => {
     if (next === tab) return;
-    setTab(next);
+    void fadeOutList(listRef.current).then(() => setTab(next));
   };
 
   return (
@@ -151,6 +157,7 @@ export function StandingsSection({ currentSeason }: { currentSeason: string }) {
                 <TabsTrigger value="constructors" data-reveal>Constructors</TabsTrigger>
               </TabsList>
 
+              <div ref={listRef}>
               <TabsContent value="drivers">
                 {drivers.error && !drivers.data ? (
                   <Notice
@@ -183,6 +190,7 @@ export function StandingsSection({ currentSeason }: { currentSeason: string }) {
                   />
                 )}
               </TabsContent>
+              </div>
             </Tabs>
           </div>
         )}
