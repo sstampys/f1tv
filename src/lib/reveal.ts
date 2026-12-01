@@ -483,11 +483,35 @@ export function fadeOutList(root: HTMLElement | null, scope = LEAF, lift = 0): P
   );
 
   return Promise.all(animations.map((a) => a.finished.catch(() => {}))).then(() => {
-    // Any leaf that survived the swap (React reused the node) must not stay
-    // invisible: drop our fade once the new list has painted.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => animations.forEach((a) => a.cancel()));
-    });
+    // Hold the faded state until the swap has actually landed. The caller's
+    // state change is often async (a season fetch on a slow mobile network),
+    // so cancelling on a fixed frame count let the old list flash back at
+    // full opacity before the new one arrived. Wait for the list to change
+    // (or the shared safety timeout), then hand any reused node back to the
+    // reveal engine hidden, so it fades in with the new list.
+    let done = false;
+    let mo: MutationObserver | null = null;
+    let timer = 0;
+    const release = () => {
+      if (done) return;
+      done = true;
+      mo?.disconnect();
+      window.clearTimeout(timer);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          animations.forEach((a, i) => {
+            const el = els[i];
+            if (el && el.isConnected) el.removeAttribute("data-in");
+            a.cancel();
+          });
+          engine?.rearm();
+        });
+      });
+    };
+    mo = new MutationObserver(release);
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    const safety = num(getComputedStyle(document.documentElement).getPropertyValue("--motion-exit-safety"));
+    timer = window.setTimeout(release, Number.isFinite(safety) ? safety * 4 : 2800);
   });
 }
 /** Fade every revealed leaf out (opacity only) and resolve when all have finished. */
