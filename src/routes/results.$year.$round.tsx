@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { fadeOutList } from "@/lib/reveal";
 import {
   raceResultsRes,
   qualifyingRes,
@@ -48,6 +49,7 @@ export const Route = createFileRoute("/results/$year/$round")({
         content: "Formula 1 race results with positions, points, and fastest laps.",
       },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://www.f1box.org/results" }],
     scripts: [
@@ -137,12 +139,17 @@ function ResultsPage() {
     });
   }, [race, active]);
 
-  // No delay: the session swaps in the same frame (the active tab flips at
-  // once). The incoming session's rows fade in with the reveal engine's normal
-  // stagger; the time in the header changes instantly.
+  // Keep the tab strip visible while the outgoing summary and rows fade.
+  // The shared engine holds them hidden until the replacement mounts.
+  const listRef = useRef<HTMLDivElement>(null);
+  const switchingRef = useRef(false);
   const handleTab = (next: SessionKey) => {
-    if (next === active) return;
-    setActiveTab(next);
+    if (next === active || switchingRef.current) return;
+    switchingRef.current = true;
+    void fadeOutList(listRef.current).then(() => {
+      setActiveTab(next);
+      switchingRef.current = false;
+    });
   };
 
   // The timestamp under the race name belongs to the session on screen, so it
@@ -189,6 +196,7 @@ function ResultsPage() {
               ))}
             </TabsList>
 
+            <div ref={listRef}>
             {availableTabs.map((tab) => (
               <TabsContent key={tab} value={tab}>
                 {active === tab && (
@@ -207,6 +215,7 @@ function ResultsPage() {
                 )}
               </TabsContent>
             ))}
+            </div>
           </Tabs>
         </div>
       </section>
