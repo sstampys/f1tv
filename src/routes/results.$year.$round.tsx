@@ -340,7 +340,6 @@ function SessionSummary({
     if (activeTab === "race" && results && results.length > 0) {
       const winner = results[0];
       const winnerLaps = winner.laps;
-      const winnerTime = winner.Time?.time;
       const fastestLap = results.find((r) => r.FastestLap?.rank === "1");
       const fastestLapDriver = fastestLap
         ? `${fastestLap.Driver.givenName} ${fastestLap.Driver.familyName}`
@@ -349,7 +348,6 @@ function SessionSummary({
       const fastestLapNumber = fastestLap?.FastestLap?.lap;
 
       if (winnerLaps) parts.push(`${winnerLaps} laps`);
-      if (winnerTime) parts.push(`Winner ${winnerTime}`);
       if (fastestLapDriver && fastestLapTime && fastestLapNumber) {
         parts.push(`Fastest lap ${fastestLapDriver} ${fastestLapTime} (lap ${fastestLapNumber})`);
       }
