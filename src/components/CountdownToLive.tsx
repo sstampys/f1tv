@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { GrandPrixCountdown } from "@/components/GrandPrixCountdown";
 import { seasonsRes, scheduleRes } from "@/lib/jolpica-api";
 import { hasLiveF1, streamsResource } from "@/lib/streams";
+import { setStreamPlaying } from "@/lib/stream-status";
 import { useResource } from "@/lib/data/use-resource";
 import { currentYear } from "@/lib/data/config";
 import { nextSession } from "@/lib/live-session";
@@ -43,6 +44,9 @@ export default function CountdownToLive() {
   const goLive = () => {
     // A navigation that started while the clock was running wins.
     if (startPath.current !== null && window.location.pathname !== startPath.current) return;
+    // Start the pill's countdown-to-Live resize now, so it runs with the page
+    // exit fade instead of snapping after the route lands on /live.
+    setStreamPlaying(true);
     if (!hasLiveF1(streams.data?.streams)) {
       void navigate({ to: "/live", search: { demo: "sample" } });
       return;

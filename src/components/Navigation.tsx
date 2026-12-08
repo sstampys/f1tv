@@ -59,7 +59,7 @@ export function Navigation() {
   // pages report themselves through the stream-status store).
   const playerOnScreen = useStreamPlaying();
   const path = location.pathname;
-  const isCountdownDemo = path === "/countdowndemo";
+  const isCountdownDemo = path === "/countdowndemo" || path === "/democountdown";
   // This demo's pill follows its own countdown, not an unrelated live session.
   const streamPlaying = isCountdownDemo
     ? playerOnScreen

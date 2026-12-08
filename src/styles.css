@@ -453,6 +453,26 @@
   outline: 1px solid var(--nav-ink);
   outline-offset: 2px;
 }
+
+/* Global: suppress the browser's native :focus-visible outline entirely.
+   Our focus indicator is controlled exclusively by [data-focus-visible="true"]
+   (set by lib/focus-visible.ts for keyboard-only interactions).
+   Use higher specificity than UA stylesheet for common interactive elements. */
+button:focus-visible,
+[role="tab"]:focus-visible,
+[role="button"]:focus-visible,
+select:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+/* Global: no focus ring after a click — keyboard keeps the indicator
+   (see lib/focus-visible.ts). */
+*:focus:not(:focus-visible) {
+  outline: none;
+}
 .site-nav__link {
   color: var(--nav-mute);
 }
