@@ -848,6 +848,8 @@ a.control:focus-visible,
   font: inherit;
   letter-spacing: inherit;
   cursor: pointer;
+  /* Override .control underline for tabs — they are plain text, not links */
+  text-decoration: none;
 }
 .tabs-list > button:hover,
 .tabs-list > button[data-state="active"] {
