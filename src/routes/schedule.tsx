@@ -8,7 +8,15 @@ import {
   isRaceCompleted,
   type Race,
 } from "@/lib/jolpica-api";
-import { useState, useMemo, useRef, useEffect, Component, type ReactNode } from "react";
+import {
+  useState,
+  useMemo,
+  useRef,
+  useEffect,
+  useCallback,
+  Component,
+  type ReactNode,
+} from "react";
 import { useResource } from "@/lib/data/use-resource";
 import { ENDPOINTS, KEYS, TTL, currentYear, scheduleTtl } from "@/lib/data/config";
 import { earlyFetchScript } from "@/lib/data/early";
@@ -90,11 +98,14 @@ export function ScheduleSection({ currentSeason }: { currentSeason: string }) {
     }
   }, [seasonParam, remembered, currentSeason, search.season, season, navigate]);
 
-  const swapSeason = (next: string) => {
-    void fadeOutList(listRef.current).then(() => {
-      navigate({ to: "/schedule", search: { season: next }, replace: true });
-    });
-  };
+  const swapSeason = useCallback(
+    (next: string) => {
+      void fadeOutList(listRef.current).then(() => {
+        navigate({ to: "/schedule", search: { season: next }, replace: true });
+      });
+    },
+    [navigate],
+  );
 
   const seasons = useResource(seasonsRes);
   const schedule = useResource(scheduleRes(season));
@@ -105,11 +116,37 @@ export function ScheduleSection({ currentSeason }: { currentSeason: string }) {
     !schedule.data && !schedule.error,
   );
 
+  // Determine if the current season is finished (all races completed).
+  // If so, and a newer season is available, prefer that as the default.
+  const currentSeasonFinished = useMemo(() => {
+    if (season !== currentSeason || !schedule.data) return false;
+    return schedule.data.every((race) => isRaceCompleted(race.date, race.time));
+  }, [season, currentSeason, schedule.data]);
+
+  const nextSeasonAvailable = useMemo(() => {
+    if (!seasons.data) return false;
+    const nextYear = String(Number(currentSeason) + 1);
+    return seasons.data.includes(nextYear);
+  }, [seasons.data, currentSeason]);
+
+  // If the current season is finished and a next season exists, redirect to it
+  // unless the user explicitly picked the current season via the URL or memory.
+  const explicitlyChosen =
+    search.season !== undefined || (remembered && remembered !== currentSeason);
+  useEffect(() => {
+    if (currentSeasonFinished && nextSeasonAvailable && !explicitlyChosen) {
+      void swapSeason(String(Number(currentSeason) + 1));
+    }
+  }, [currentSeasonFinished, nextSeasonAvailable, explicitlyChosen, swapSeason, currentSeason]);
+
   // The next race is derived from the schedule already in hand — no extra request.
   // Only the current season can have one; a finished season has no next race.
   const nextRace = useMemo(
-    () => (season === currentSeason && schedule.data ? findNextRace(schedule.data) : null),
-    [schedule.data, season, currentSeason],
+    () =>
+      season === currentSeason && schedule.data && !currentSeasonFinished
+        ? findNextRace(schedule.data)
+        : null,
+    [schedule.data, season, currentSeason, currentSeasonFinished],
   );
 
   return (
@@ -152,6 +189,7 @@ export function ScheduleSection({ currentSeason }: { currentSeason: string }) {
                 races={schedule.data}
                 nextRace={nextRace}
                 isCurrentSeason={season === currentSeason}
+                isCurrentSeasonFinished={currentSeasonFinished}
               />
             ) : (
               <Notice title="No Races Scheduled" message="No races scheduled for this season." />
@@ -200,10 +238,12 @@ function RaceCalendar({
   races,
   nextRace,
   isCurrentSeason,
+  isCurrentSeasonFinished = false,
 }: {
   races: Race[];
   nextRace: Race | null;
   isCurrentSeason: boolean;
+  isCurrentSeasonFinished?: boolean;
 }) {
   const nextRaceRound = nextRace?.round;
   // This weekend's qualifying results, when they are already published: the
@@ -250,11 +290,12 @@ function RaceCalendar({
     [races],
   );
 
-  // An older season is entirely in the past, so there is nothing to toggle: the
-  // whole calendar shows at once, in date order, with no control.
+  // An older season (or a finished current season) is entirely in the past, so
+  // there is nothing to toggle: the whole calendar shows at once, in date
+  // order, with no control.
   const wholeSeason = useMemo(
-    () => (isCurrentSeason ? null : [...races].sort(byDate)),
-    [races, isCurrentSeason],
+    () => (isCurrentSeason && !isCurrentSeasonFinished ? null : [...races].sort(byDate)),
+    [races, isCurrentSeason, isCurrentSeasonFinished],
   );
 
   if (wholeSeason) {

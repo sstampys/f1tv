@@ -148,11 +148,11 @@ export function GrandPrixCountdown({
       <section className="rows">
         <div className="page-container">
           <p className="label-line" data-reveal>
-            Race
+            Season Ended
           </p>
           <div className="facts">
             <h1 className="statement" data-reveal>
-              No upcoming races
+              Season Over
             </h1>
             <p className="mute" data-reveal>
               Check back when the new season is announced
