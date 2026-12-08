@@ -147,9 +147,6 @@ export function GrandPrixCountdown({
     return (
       <section className="rows">
         <div className="page-container">
-          <p className="label-line" data-reveal>
-            Season Ended
-          </p>
           <div className="facts">
             <h1 className="statement" data-reveal>
               Season Over
