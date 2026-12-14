@@ -291,10 +291,13 @@ function RaceCalendar({
   );
 
   // An older season (or a finished current season) is entirely in the past, so
-  // there is nothing to toggle: the whole calendar shows at once, in date
-  // order, with no control.
+  // there is nothing to toggle: the whole calendar shows at once, newest race
+  // first, with no control.
   const wholeSeason = useMemo(
-    () => (isCurrentSeason && !isCurrentSeasonFinished ? null : [...races].sort(byDate)),
+    () =>
+      isCurrentSeason && !isCurrentSeasonFinished
+        ? null
+        : [...races].sort((a, b) => byDate(b, a)),
     [races, isCurrentSeason, isCurrentSeasonFinished],
   );
 
