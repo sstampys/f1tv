@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 
@@ -173,13 +174,6 @@
   /* Bottom edge of the floating pill: what the countdown centres below */
   --nav-pill-bottom: calc(var(--m) + var(--nav-ctl) + 2 * var(--nav-pad-y) + 2 * var(--nav-line-w));
 
-  /* .film__btn */
-  --player: var(--ink);
-  --player-text: #fff;
-  --player-overlay: rgba(0, 0, 0, 0.8);
-  --film-control: rgba(40, 40, 40, 0.4);
-  --film-hover: rgba(40, 40, 40, 0.6);
-  --film-blur: 12px;
   --error: #c4352b;
 
   /* Theme-driven colours (light values; overridden under .dark) */
@@ -242,7 +236,6 @@
   --on-dark: #171717;
   --dark: #d4d4d4;
   --dark-hover: #ffffff;
-  --player: #171717;
   --selection-bg: #343433;
   --selection-fg: #d4d4d4;
   color-scheme: dark;
@@ -265,7 +258,6 @@
     --on-dark: #171717;
     --dark: #d4d4d4;
     --dark-hover: #ffffff;
-    --player: #171717;
     --selection-bg: #343433;
     --selection-fg: #d4d4d4;
     color-scheme: dark;
@@ -283,9 +275,6 @@
   --color-hair: var(--hair);
   --color-pill: var(--pill);
   --color-mute: var(--mute);
-  --color-player: var(--player);
-  --color-player-text: var(--player-text);
-  --color-player-overlay: var(--player-overlay);
   --color-error: var(--error);
 
   --font-sans: var(--font-sans);
@@ -508,97 +497,6 @@ textarea:focus-visible {
   }
 }
 
-/* /countdowndemo only: the countdown leaves before the player enters, while
-   the pill resizes and swaps its label without changing height or spacing. */
-.countdown-demo__countdown--exiting {
-  animation: countdowndemo-content-out var(--motion-reveal-duration) var(--motion-reveal-ease)
-    forwards;
-}
-.countdown-demo__live {
-  animation: countdowndemo-content-in var(--motion-reveal-duration) var(--motion-reveal-ease) both;
-}
-.site-nav--demo-resizing,
-.site-nav__demo-status {
-  transition: width var(--motion-reveal-duration) var(--motion-reveal-ease);
-}
-/* The outgoing label is clipped by its own shrinking link: while the pill
-   narrows from "Countdown" to "Live" the text would otherwise spill into
-   Standings before it has finished fading. */
-.site-nav__demo-status {
-  overflow: hidden;
-}
-.site-nav__demo-label {
-  position: relative;
-  display: inline-block;
-  height: var(--lh);
-}
-.site-nav__demo-countdown,
-.site-nav__demo-live {
-  display: inline-block;
-  white-space: nowrap;
-}
-.site-nav__demo-countdown {
-  transition: opacity var(--motion-reveal-duration) var(--motion-reveal-ease);
-}
-.site-nav__demo-live {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-}
-.site-nav__demo-label--resize-start .site-nav__demo-countdown,
-.site-nav__demo-label--resizing .site-nav__demo-countdown,
-.site-nav__demo-label--entering .site-nav__demo-countdown,
-.site-nav__demo-label--live .site-nav__demo-countdown {
-  opacity: 0;
-}
-.site-nav__demo-label--entering .site-nav__demo-live {
-  animation: countdowndemo-label-in var(--motion-reveal-duration) var(--motion-reveal-ease) forwards;
-}
-.site-nav__demo-label--live .site-nav__demo-countdown {
-  position: absolute;
-}
-.site-nav__demo-label--live .site-nav__demo-live {
-  position: relative;
-  opacity: 1;
-}
-@keyframes countdowndemo-content-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes countdowndemo-content-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes countdowndemo-label-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .countdown-demo__countdown--exiting,
-  .countdown-demo__live,
-  .site-nav__demo-label--entering .site-nav__demo-live {
-    animation: none;
-  }
-  .site-nav--demo-resizing,
-  .site-nav__demo-status,
-  .site-nav__demo-countdown {
-    transition: none;
-  }
-}
-
 .site-nav__mark {
   display: block;
   width: var(--nav-mark);
@@ -633,12 +531,12 @@ textarea:focus-visible {
   min-height: 100svh;
   padding: var(--page-top) 0 var(--page-bottom);
 }
-/* Countdown / player pages: centre the block in the full screen, top edge to
+/* Countdown pages: centre the block in the full screen, top edge to
    bottom edge, on every device. dvh (with a vh fallback) tracks mobile browser
    chrome as it hides and shows, so the centre stays the visible centre.
    The padding is symmetric, so it never moves the centre; the auto margins
-   collapse to zero when the block is taller than the screen, which lets a tall
-   player start below the pill and scroll normally instead of being clipped. */
+   collapse to zero when the block is taller than the screen, which lets it
+   scroll normally instead of being clipped. */
 .page--center {
   display: flex;
   flex-direction: column;
@@ -652,12 +550,6 @@ textarea:focus-visible {
 }
 .page--center > :last-child {
   margin-block-end: auto;
-}
-/* Live player: centre in the space from the pill's bottom edge to the screen
-   bottom, not the whole screen. Dropping the bottom padding leaves the top one
-   as the only inset, which shifts the centre down by half of it. */
-.page--center.page--center--below-pill {
-  padding-bottom: 0;
 }
 .page-container {
   width: var(--page-w);
@@ -890,6 +782,14 @@ a.control:focus-visible,
 }
 .countdown__label {
   color: var(--mute);
+}
+
+/* Live watch links: the two official broadcasters, side by side under the
+   heading. They wrap on narrow screens and never stretch past the text. */
+.watch-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
 }
 
 /* Schedule */
@@ -1142,76 +1042,6 @@ a.control:focus-visible,
   }
 }
 
-/* Stream page (restored: removed by mistake in ac18fc9) */
-.stream-player {
-  position: relative;
-  background: var(--player);
-  aspect-ratio: 16 / 9;
-  border-radius: var(--r-media);
-  /* The wrapper never clips: a previous `overflow: hidden` cropped the embedded
-     frame while the wrapper was composited by the page fade (and could leave it
-     cut off afterwards in WebKit). The corners are rounded on the frame itself
-     instead, so the picture can never be clipped or cropped. */
-  overflow: visible;
-  /* No leftover promotion: the fade is a short opacity ramp and the wrapper must
-     behave like a plain box afterwards (fullscreen, iframe paint). */
-  will-change: auto;
-}
-/* Round the media (and the loading overlay) to the wrapper's radius without
-   clipping the frame. */
-.stream-player > * {
-  border-radius: inherit;
-}
-/* Live page: the source line under the heading. It always reserves one line so
-   the heading and the player never move when it is empty or swapped. */
-.live-source {
-  display: flex;
-  align-items: baseline;
-  min-height: var(--lh);
-}
-/* The source control reads as text with a small up/down chevron after the name:
-   no underline, sized to the current value so the chevron sits right beside it. */
-.live-source .control {
-  /* Sub-heading colour: the source line sits under the heading, not beside it. */
-  color: var(--mute);
-  text-decoration: none;
-  field-sizing: content;
-}
-/* A select whose closed text is drawn by us: the native control is transparent
-   and sits over the visible label, so options can carry more detail than the
-   value shown on the page. */
-.system-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-.system-select__label {
-  color: inherit;
-}
-/* The live source line keeps the sub-heading colour on its visible text. */
-.live-source .system-select__label {
-  color: var(--mute);
-}
-.system-select .system-select__native {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.system-select:focus-within .system-select__label {
-  outline: 1px solid var(--ink);
-  outline-offset: 3px;
-}
-.live-source__select {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.live-source__chevron {
-  color: var(--mute);
-}
 /* Development-only marker on /democountdown: fixed, above everything, and it
    never shifts the page (it sits in its own corner). */
 .demo-mode-badge {
@@ -1229,116 +1059,6 @@ a.control:focus-visible,
   line-height: 18px;
   pointer-events: none;
 }
-/* The whole trigger is a target: name, gap and chevron all open the picker. */
-.live-source__select {
-  cursor: pointer;
-}
-.player-controls {
-  color: var(--player-text);
-}
-.player-controls button {
-  background: var(--film-control);
-  color: var(--player-text);
-  border: 0;
-  backdrop-filter: blur(var(--film-blur));
-}
-.player-controls button:hover {
-  background: var(--film-hover);
-}
-/* Source selector chip: see .stream-player__source */
-/* Source selector pinned to the top-left corner of the player, on both the live
-   and the demo page. Bare text: no fill, no blur, no pill — just small, faint
-   type with a soft shadow so it stays readable over bright footage. */
-.stream-player__source {
-  position: absolute;
-  /* Where the text sat while the chip had its own padding: one step in from the
-     player edge, plus the chip's inner padding. */
-  top: calc(var(--s1) + 2px);
-  left: calc(var(--s1) * 2);
-  z-index: 2;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 12px;
-  line-height: 18px;
-  max-width: calc(100% - 2 * var(--s1));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-/* No underline on the player chip: the pill itself is the affordance, and the
-   underline colour would have to be overridden for the dark chip anyway. */
-.stream-player__source .control {
-  text-decoration: none;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.stream-player__source .control:hover {
-  color: rgba(255, 255, 255, 0.8);
-}
-/* Player popups: the source picker fades in just after the player itself has
-   revealed (top-to-bottom: header, player, then the overlay on the player), and
-   the fullscreen popup fades in instead of appearing at once. */
-.stream-player[data-in] .stream-player__source > * {
-  animation: player-pop-in var(--motion-reveal-duration) var(--motion-reveal-ease) backwards;
-  animation-delay: calc(var(--motion-reveal-stagger) * 3);
-}
-.player-popup {
-  animation: player-pop-in var(--motion-reveal-duration) var(--motion-reveal-ease) backwards;
-}
-.player-popup > * {
-  animation: player-pop-in var(--motion-reveal-duration) var(--motion-reveal-ease) backwards;
-  animation-delay: var(--motion-reveal-stagger);
-}
-@keyframes player-pop-in {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, calc(-1 * var(--motion-reveal-distance)), 0);
-  }
-}
-.player-popup {
-  animation-name: player-fade-in;
-}
-@keyframes player-fade-in {
-  0% {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stream-player[data-in] .stream-player__source > *,
-  .player-popup,
-  .player-popup > * {
-    animation: none;
-  }
-}
-.stream-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-}
-
-/* Stream stage (live + demo): the player sits exactly between the screen's top
-   and bottom edges — equal space above and below — with the heading directly
-   above it and the quick links directly below. The equal 1fr rows keep the
-   player centred no matter how tall the heading is, and the row gap is
-   symmetric so it never shifts the centre. */
-.stream-stage {
-  display: grid;
-  grid-template-rows: 1fr auto 1fr;
-  row-gap: var(--stack);
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-.stream-stage__head {
-  grid-row: 1;
-  align-self: end;
-}
-.stream-stage__player {
-  grid-row: 2;
-}
-.stream-stage__foot {
-  grid-row: 3;
-  align-self: start;
-  justify-content: center;
-}
-
 /* Prose pages (legal, demo) */
 .prose > * + * {
   margin-top: var(--stack);
@@ -1382,7 +1102,7 @@ h1[tabindex="-1"]:focus {
   outline: none;
 }
 
-/* .pill (error and 404 screens, stream menu) */
+/* .pill (error and 404 screens) */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1452,5 +1172,581 @@ html[data-theme-switching] *::after {
   }
   to {
     opacity: 1;
+  }
+}
+
+/* San Francisco AI startup presentation layer. All application data, routing,
+   countdown timing and reveal behavior remain unchanged. */
+:root {
+  color-scheme: light;
+  --ink: #111216;
+  --mute: #5f626b;
+  --paper: #f7f7f8;
+  --ground: var(--paper);
+  --panel: #fff;
+  --field: #fff;
+  --soft: #fff;
+  --soft-hover: #f0f0f2;
+  --dark: #111216;
+  --dark-hover: #272930;
+  --line-nav: rgba(0, 0, 0, 0.08);
+  --line-hover: rgba(0, 0, 0, 0.12);
+  --line-on: rgba(0, 0, 0, 0.08);
+  --border: var(--line-on);
+  --accent: #d93a1e;
+  --underline: rgba(0, 0, 0, 0.28);
+  --logo: #111216;
+  --on-dark: #fff;
+  --font: "Geist Variable", Geist, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font);
+  --font-display: var(--font);
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --t: 15px;
+  --lh: 24px;
+  --tracking: 0;
+  --tracking-tight: -0.035em;
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 32px;
+  --s6: 48px;
+  --s8: 64px;
+  --s15: 96px;
+  --m: 24px;
+  --ctl: 40px;
+  --r-pill: 999px;
+  --r-field: 12px;
+  --r-media: 20px;
+  --page: 720px;
+  --page-w: min(var(--page), calc(100% - 2 * var(--m)));
+  --col: 720px;
+  --label: 96px;
+  --gutter: 32px;
+  --nav-gap: 8px;
+  --nav-pad-x: 8px;
+  --nav-pad-y: 8px;
+  --nav-ctl: 40px;
+  --nav-line-w: 1px;
+  --nav-paper: color-mix(in srgb, var(--panel) 82%, transparent);
+  --nav-line: var(--border);
+  --nav-ink: var(--ink);
+  --nav-mute: var(--mute);
+  --nav-room: 96px;
+  --page-top: 128px;
+  --page-bottom: 64px;
+  --stack: 24px;
+  --section-gap: 64px;
+  --facts-gap: 8px;
+  --label-gap: 8px;
+  --t-statement: clamp(36px, 6vw, 56px);
+  --lh-statement: 1.05;
+  --text-align: left;
+  --row: 48px;
+  --shadow-panel: 0 24px 60px -30px rgba(0, 0, 0, 0.15);
+  --radius: 20px;
+  --page-pad: var(--m);
+  --wash: var(--panel);
+  --hover: var(--soft-hover);
+  --ink-2: var(--mute);
+  --ink-3: var(--mute);
+  --ink-4: var(--mute);
+  --hair: var(--border);
+  --pill: var(--panel);
+}
+:root.dark,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #ededf0;
+  --mute: #9a9da6;
+  --paper: #0b0c0f;
+  --ground: var(--paper);
+  --panel: #14161b;
+  --field: #14161b;
+  --soft: #14161b;
+  --soft-hover: #202229;
+  --dark: #ededf0;
+  --dark-hover: #fff;
+  --line-nav: rgba(255, 255, 255, 0.08);
+  --line-hover: rgba(255, 255, 255, 0.13);
+  --line-on: rgba(255, 255, 255, 0.08);
+  --border: var(--line-on);
+  --accent: #ff5a3d;
+  --underline: rgba(255, 255, 255, 0.28);
+  --logo: #ededf0;
+  --on-dark: #0b0c0f;
+  --nav-paper: color-mix(in srgb, var(--panel) 82%, transparent);
+  --shadow-panel: 0 24px 60px -30px rgba(0, 0, 0, 0.5);
+  --wash: var(--panel);
+  --hover: var(--soft-hover);
+  --ink-2: var(--mute);
+  --ink-3: var(--mute);
+  --ink-4: var(--mute);
+  --hair: var(--border);
+  --pill: var(--panel);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --ink: #ededf0;
+    --mute: #9a9da6;
+    --paper: #0b0c0f;
+    --ground: var(--paper);
+    --panel: #14161b;
+    --field: #14161b;
+    --soft: #14161b;
+    --soft-hover: #202229;
+    --dark: #ededf0;
+    --dark-hover: #fff;
+    --line-nav: rgba(255, 255, 255, 0.08);
+    --line-hover: rgba(255, 255, 255, 0.13);
+    --line-on: rgba(255, 255, 255, 0.08);
+    --border: var(--line-on);
+    --accent: #ff5a3d;
+    --underline: rgba(255, 255, 255, 0.28);
+    --logo: #ededf0;
+    --on-dark: #0b0c0f;
+    --nav-paper: color-mix(in srgb, var(--panel) 82%, transparent);
+    --shadow-panel: 0 24px 60px -30px rgba(0, 0, 0, 0.5);
+    --wash: var(--panel);
+    --hover: var(--soft-hover);
+    --ink-2: var(--mute);
+    --ink-3: var(--mute);
+    --ink-4: var(--mute);
+    --hair: var(--border);
+    --pill: var(--panel);
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --m: 16px;
+    --page-top: 104px;
+    --page-bottom: 48px;
+    --nav-room: 72px;
+  }
+}
+body {
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 24px;
+  letter-spacing: 0;
+}
+.site-nav {
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  box-shadow: 0 8px 28px -20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.site-nav__home,
+.site-nav__link {
+  height: 40px;
+  border-radius: 999px;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.site-nav__link {
+  padding: 0 14px;
+}
+.site-nav__link[aria-current="page"] {
+  background: var(--soft-hover);
+  color: var(--ink);
+}
+.site-nav__home[data-focus-visible="true"],
+.site-nav__link:focus-visible,
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+.control[data-focus-visible="true"],
+a.control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.site-nav__home:focus,
+.control:focus {
+  outline: none;
+}
+.page {
+  padding-top: var(--page-top);
+  padding-bottom: var(--page-bottom);
+}
+.page-container {
+  width: var(--page-w);
+  max-width: 720px;
+}
+.rows {
+  gap: 24px;
+}
+.page h1,
+.head h1 {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.page h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.label-line,
+.row__label {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.statement {
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.facts {
+  gap: 8px;
+}
+.mute {
+  color: var(--mute);
+}
+.row,
+.link-row {
+  width: var(--page-w);
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.link-row:hover,
+.row:hover {
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+.control,
+.link,
+.tabs-list > button,
+.session-tab {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.control[data-focus-visible="true"],
+a.control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.countdown-shell,
+.panel,
+.session-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.countdown-shell {
+  isolation: isolate;
+}
+.countdown-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--mute) 18%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+  opacity: 0.18;
+  mask-image: linear-gradient(to bottom, #000, transparent 88%);
+}
+.countdown-shell::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 440px;
+  height: 280px;
+  left: 50%;
+  top: -210px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--accent);
+  opacity: 0.12;
+  filter: blur(90px);
+}
+.countdown-shell__inner {
+  position: relative;
+  z-index: 1;
+  padding: 24px;
+}
+.home-content {
+  width: var(--page-w);
+  max-width: 720px;
+  margin-inline: auto;
+  gap: 24px;
+  text-align: center;
+}
+.home-content > .page-container {
+  width: 100%;
+}
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.countdown__unit {
+  min-width: 0;
+  padding: 8px 16px;
+  border-right: 1px solid var(--border);
+  align-items: center;
+}
+.countdown__unit:first-child {
+  padding-left: 0;
+}
+.countdown__unit:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+.countdown__value {
+  font-family: var(--font-mono);
+  font-size: clamp(48px, 12vw, 96px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.countdown__label {
+  display: block;
+  padding-top: 12px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  text-transform: lowercase;
+}
+.weekend-panel,
+.live-panel {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.weekend-panel__heading {
+  text-align: left;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.weekend-row {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 12px;
+}
+.weekend-row:last-child {
+  border-bottom: 0;
+}
+.weekend-row__time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  text-align: right;
+  white-space: nowrap;
+}
+.weekend-row[data-next="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.weekend-row[data-next="true"] .weekend-row__time {
+  color: var(--accent);
+}
+.watch-links {
+  gap: 12px;
+}
+.watch-links .control {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  text-decoration: none;
+}
+.watch-links .control:hover {
+  background: var(--soft-hover);
+}
+.table,
+.results-table {
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.table th,
+.table td {
+  height: 48px;
+  padding: 12px 16px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+.table th {
+  height: 44px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr {
+  transition: background-color 150ms ease;
+}
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.results-table {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow-x: auto;
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.results-table__row {
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+  transition: background-color 150ms ease;
+}
+.results-table__row:last-child {
+  border-bottom: 0;
+}
+.results-table__row:not(.results-table__head):hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.results-table__cell {
+  padding: 12px 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.results-table__head .results-table__cell {
+  color: var(--mute);
+  font-weight: 500;
+}
+.results-table__num,
+.swap-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tabs-list,
+.session-tabs {
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+}
+.tabs-list > button,
+.session-tab {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--mute);
+}
+.tabs-list > button[data-state="active"],
+.session-tab.active {
+  background: var(--soft-hover);
+  color: var(--ink);
+}
+.prose {
+  max-width: 720px;
+}
+.site-footer {
+  padding-bottom: 32px;
+  color: var(--mute);
+}
+.demo-mode-badge {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--mute);
+}
+.btn--primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+@media (max-width: 600px) {
+  :root {
+    --m: 16px;
+    --page-top: 96px;
+    --page-bottom: 40px;
+  }
+  .countdown-shell__inner,
+  .weekend-panel,
+  .live-panel {
+    padding: 16px;
+  }
+  .countdown__unit {
+    padding: 8px;
+  }
+  .countdown__label {
+    font-size: 12px;
+  }
+  .table th,
+  .table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .results-table {
+    overflow-x: auto;
+  }
+  .results-table__row {
+    min-width: 560px;
+  }
+}
+@media (max-width: 375px) {
+  .site-nav {
+    max-width: calc(100vw - 24px);
+    gap: 0;
+  }
+  .site-nav__link {
+    padding: 0 9px;
+  }
+  .countdown__value {
+    font-size: clamp(42px, 11vw, 48px);
+  }
+  .countdown__unit {
+    padding: 8px 4px;
+  }
+  .countdown-shell__inner,
+  .weekend-panel {
+    padding: 16px 12px;
   }
 }

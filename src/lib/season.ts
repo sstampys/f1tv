@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
  * places that have no selector — the navigation pill, which carries it to the
  * next page — and for routes opened without a parameter.
  *
- * Like the stream status, the server snapshot is always empty: the server
+ * Like other client-only state, the server snapshot is always empty: the server
  * does not know the visitor's choice, so the server and the first paint show
  * the latest season and the stored one takes over right after hydration.
  */
