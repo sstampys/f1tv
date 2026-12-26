@@ -86,11 +86,11 @@ export const Route = createRootRoute({
       { title: "F1Box" },
       { name: "description", content: "Live Formula 1 countdown, standings, schedule, and race results." },
       { name: "author", content: "F1Box" },
-      { property: "og:title", content: "F1Box — Formula 1 Countdown, Standings & Schedule" },
+      { property: "og:title", content: "F1Box — Formula 1 Live Timing & Streams" },
       { property: "og:description", content: "Live Formula 1 countdown, standings, schedule, and race results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "F1Box — Formula 1 Countdown, Standings & Schedule" },
+      { name: "twitter:title", content: "F1Box — Formula 1 Live Timing & Streams" },
       { name: "twitter:description", content: "Live Formula 1 countdown, standings, schedule, and race results." },
     ],
     scripts: [
@@ -105,6 +105,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "preconnect", href: "https://api.jolpi.ca", crossOrigin: "anonymous" },
+      { rel: "preconnect", href: "https://api.ppv.st", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
         href: appCss,

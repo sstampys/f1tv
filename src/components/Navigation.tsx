@@ -1,27 +1,32 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { useResource } from "@/lib/data/use-resource";
+import { hasLiveF1, streamsResource } from "@/lib/streams";
+import { useStreamPlaying } from "@/lib/stream-status";
 import { prefetchResource } from "@/lib/data/use-resource";
 import { seasonsRes, scheduleRes, driverStandingsRes } from "@/lib/jolpica-api";
 import { currentYear } from "@/lib/data/config";
 import { applyTheme, storeTheme } from "@/lib/theme";
 import { useSeason } from "@/lib/season";
 import { useFocusRing } from "@/lib/focus-visible";
-import { useLiveSession } from "@/lib/use-live-session";
 
 const STANDINGS = { href: "/standings", label: "Standings" } as const;
 const SCHEDULE = { href: "/schedule", label: "Schedule" } as const;
 
-/**
- * The first entry of the pill: Live while a session is on air (it links home,
- * where the live watch links are shown), else the countdown.
- */
-const LIVE = { href: "/", label: "Live" } as const;
+/** The first entry of the pill: Live while a stream plays, else the countdown. */
+const LIVE = { href: "/live", label: "Live" } as const;
 const COUNTDOWN = { href: "/", label: "Countdown" } as const;
 
 /** Prefetch a link's data on intent, respecting the cache and the limiter. */
 function prefetchFor(href: string, season?: string) {
-  // Only the season routes carry data worth prefetching; the home page starts
-  // its own data during HTML parse with the early script in its head.
+  // Only the season routes carry data worth prefetching; the live page starts
+  // its stream list from the early script in its own head.
   if (href !== "/standings" && href !== "/schedule") return;
   const year = season || currentYear();
   prefetchResource(seasonsRes);
@@ -29,17 +34,98 @@ function prefetchFor(href: string, season?: string) {
   else prefetchResource(scheduleRes(year));
 }
 
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return reduced;
+}
+
+type DemoPillPhase = "countdown" | "resize-start" | "resizing" | "entering" | "live";
+
 export function Navigation() {
   const location = useLocation();
-  // The one "is live" rule lives in lib/use-live-session, so the pill and the
-  // home page can never disagree.
-  const { live } = useLiveSession();
+  // The one "is live" rule lives in lib/streams (the live page renders the
+  // same cached resource), so the pill and the page can never disagree.
+  const streamsState = useResource(streamsResource);
+  // A live session in the calendar, or a player on screen right now (the demo
+  // pages report themselves through the stream-status store).
+  const playerOnScreen = useStreamPlaying();
   const path = location.pathname;
+  const isCountdownDemo = path === "/countdowndemo" || path === "/democountdown";
+  // This demo's pill follows its own countdown, not an unrelated live session.
+  const streamPlaying = isCountdownDemo
+    ? playerOnScreen
+    : hasLiveF1(streamsState.data?.streams) || playerOnScreen;
   // The season on screen, so the pill carries it to the next page.
   const season = useSeason();
   // The theme switch shows its focus indicator for keyboard users only.
   const focusRing = useFocusRing();
+  const reducedMotion = useReducedMotion();
   const navRef = useRef<HTMLElement>(null);
+  const countdownLabelRef = useRef<HTMLSpanElement>(null);
+  const liveLabelRef = useRef<HTMLSpanElement>(null);
+  const demoTargetWidths = useRef({ nav: 0, status: 0 });
+  const [demoPillPhase, setDemoPillPhase] = useState<DemoPillPhase>("countdown");
+  const [demoPillWidth, setDemoPillWidth] = useState<number | null>(null);
+  const [demoStatusWidth, setDemoStatusWidth] = useState<number | null>(null);
+
+  // Only /countdowndemo choreographs the pill. Measure both labels before the
+  // width starts moving, then keep the final widths fixed while Live fades in.
+  useLayoutEffect(() => {
+    if (!isCountdownDemo) {
+      setDemoPillPhase("countdown");
+      setDemoPillWidth(null);
+      setDemoStatusWidth(null);
+      return;
+    }
+    if (!streamPlaying) {
+      setDemoPillPhase("countdown");
+      setDemoPillWidth(null);
+      setDemoStatusWidth(null);
+      return;
+    }
+    if (reducedMotion) {
+      setDemoPillPhase("live");
+      setDemoPillWidth(null);
+      setDemoStatusWidth(null);
+      return;
+    }
+    if (demoPillPhase !== "countdown") return;
+
+    const nav = navRef.current;
+    const countdownLabel = countdownLabelRef.current;
+    const liveLabel = liveLabelRef.current;
+    if (!nav || !countdownLabel || !liveLabel) return;
+
+    const navStart = nav.getBoundingClientRect().width;
+    const statusStart = countdownLabel.getBoundingClientRect().width;
+    const statusEnd = liveLabel.getBoundingClientRect().width;
+    demoTargetWidths.current = {
+      nav: navStart - statusStart + statusEnd,
+      status: statusEnd,
+    };
+    setDemoPillWidth(navStart);
+    setDemoStatusWidth(statusStart);
+    setDemoPillPhase("resize-start");
+  }, [demoPillPhase, isCountdownDemo, reducedMotion, streamPlaying]);
+
+  useEffect(() => {
+    if (demoPillPhase !== "resize-start") return;
+    const frame = window.requestAnimationFrame(() => {
+      setDemoPillWidth(demoTargetWidths.current.nav);
+      setDemoStatusWidth(demoTargetWidths.current.status);
+      setDemoPillPhase("resizing");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [demoPillPhase]);
 
   // Instant highlight: the pressed link takes the active colour on the press
   // frame, before the route changes (the same "state first, work after" the
@@ -78,7 +164,25 @@ export function Navigation() {
   };
 
   return (
-    <nav ref={navRef} className="site-nav" aria-label="Main navigation">
+    <nav
+      ref={navRef}
+      className={`site-nav${
+        demoPillPhase === "resize-start" || demoPillPhase === "resizing"
+          ? " site-nav--demo-resizing"
+          : ""
+      }`}
+      aria-label="Main navigation"
+      style={{ width: isCountdownDemo && demoPillWidth !== null ? demoPillWidth : undefined }}
+      onTransitionEnd={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          event.propertyName === "width" &&
+          demoPillPhase === "resizing"
+        ) {
+          setDemoPillPhase("entering");
+        }
+      }}
+    >
       <button
         type="button"
         onClick={toggleTheme}
@@ -89,26 +193,32 @@ export function Navigation() {
       >
         <span className="site-nav__mark" aria-hidden="true" />
       </button>
-      {/* Three entries, never four: while a session is on air the live entry
-          takes the countdown's place at the head of the pill. */}
-      {(live ? [LIVE, STANDINGS, SCHEDULE] : [COUNTDOWN, STANDINGS, SCHEDULE]).map(
+      {/* Three entries, never four: while a stream is playing the live page takes
+          the countdown's place at the head of the pill. */}
+      {(streamPlaying ? [LIVE, STANDINGS, SCHEDULE] : [COUNTDOWN, STANDINGS, SCHEDULE]).map(
         ({ href, label }, index) => {
-          // The pulse belongs to the home page itself; on every other page the
-          // entry is a plain link.
-          const pulsing = live && href === "/" && path === "/";
+          const live = href === "/live" && streamPlaying;
+          // The pulse belongs to the live page itself; on every other page the
+          // entry is a plain link. The demo enables it after its label fade.
+          const pulsing = live && path === "/live";
+          const demoStatusLink = isCountdownDemo && (href === "/" || href === "/live");
           // Only the season routes carry the season the visitor is looking at.
           const carriesSeason = href === "/standings" || href === "/schedule";
           const search = carriesSeason && season ? { season } : undefined;
           return (
             <Link
-              key={href + label}
+              key={demoStatusLink ? "demo-status" : href}
               to={href}
               search={search}
               aria-current={activePath === href ? "page" : undefined}
-              data-live={pulsing ? "true" : undefined}
+              aria-label={demoStatusLink ? (streamPlaying ? "Live" : "Countdown") : undefined}
+              data-live={pulsing || (demoStatusLink && streamPlaying) ? "true" : undefined}
               data-pending={pendingPath === href ? "true" : undefined}
-              className="site-nav__link"
-              style={{ "--i": index + 1 }}
+              className={`site-nav__link${demoStatusLink ? " site-nav__demo-status" : ""}`}
+              style={{
+                "--i": index + 1,
+                width: demoStatusLink && demoStatusWidth !== null ? demoStatusWidth : undefined,
+              }}
               onPointerDown={(event) => press(href, event)}
               onTouchStart={() => prefer(href)}
               onKeyDown={(event) => {
@@ -117,7 +227,35 @@ export function Navigation() {
               onPointerEnter={() => prefetchFor(href, season)}
               onFocus={() => prefetchFor(href, season)}
             >
-              {pulsing ? <span className="site-nav__live-label">{label}</span> : label}
+              {demoStatusLink ? (
+                <span className={`site-nav__demo-label site-nav__demo-label--${demoPillPhase}`}>
+                  <span
+                    ref={countdownLabelRef}
+                    className="site-nav__demo-countdown"
+                    aria-hidden="true"
+                  >
+                    Countdown
+                  </span>
+                  <span
+                    ref={liveLabelRef}
+                    className={`site-nav__demo-live${
+                      demoPillPhase === "live" ? " site-nav__live-label" : ""
+                    }`}
+                    aria-hidden="true"
+                    onAnimationEnd={(event) => {
+                      if (event.target === event.currentTarget && demoPillPhase === "entering") {
+                        setDemoPillPhase("live");
+                      }
+                    }}
+                  >
+                    Live
+                  </span>
+                </span>
+              ) : pulsing ? (
+                <span className="site-nav__live-label">{label}</span>
+              ) : (
+                label
+              )}
             </Link>
           );
         },

@@ -10,8 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CountdowndemoRouteImport } from './routes/countdowndemo'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DemocountdownRouteImport } from './routes/democountdown'
 import { Route as LegalRouteImport } from './routes/legal'
+import { Route as LiveRouteImport } from './routes/live'
 import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as StandingsRouteImport } from './routes/standings'
 import { Route as ResultsYearRoundRouteImport } from './routes/results.$year.$round'
@@ -19,6 +22,16 @@ import { Route as ResultsYearRoundRouteImport } from './routes/results.$year.$ro
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountdowndemoRoute = CountdowndemoRouteImport.update({
+  id: '/countdowndemo',
+  path: '/countdowndemo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemocountdownRoute = DemocountdownRouteImport.update({
@@ -29,6 +42,11 @@ const DemocountdownRoute = DemocountdownRouteImport.update({
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScheduleRoute = ScheduleRouteImport.update({
@@ -49,16 +67,22 @@ const ResultsYearRoundRoute = ResultsYearRoundRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/countdowndemo': typeof CountdowndemoRoute
+  '/demo': typeof DemoRoute
   '/democountdown': typeof DemocountdownRoute
   '/legal': typeof LegalRoute
+  '/live': typeof LiveRoute
   '/schedule': typeof ScheduleRoute
   '/standings': typeof StandingsRoute
   '/results/$year/$round': typeof ResultsYearRoundRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/countdowndemo': typeof CountdowndemoRoute
+  '/demo': typeof DemoRoute
   '/democountdown': typeof DemocountdownRoute
   '/legal': typeof LegalRoute
+  '/live': typeof LiveRoute
   '/schedule': typeof ScheduleRoute
   '/standings': typeof StandingsRoute
   '/results/$year/$round': typeof ResultsYearRoundRoute
@@ -66,8 +90,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/countdowndemo': typeof CountdowndemoRoute
+  '/demo': typeof DemoRoute
   '/democountdown': typeof DemocountdownRoute
   '/legal': typeof LegalRoute
+  '/live': typeof LiveRoute
   '/schedule': typeof ScheduleRoute
   '/standings': typeof StandingsRoute
   '/results/$year/$round': typeof ResultsYearRoundRoute
@@ -76,24 +103,33 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/countdowndemo'
+    | '/demo'
     | '/democountdown'
     | '/legal'
+    | '/live'
     | '/schedule'
     | '/standings'
     | '/results/$year/$round'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/countdowndemo'
+    | '/demo'
     | '/democountdown'
     | '/legal'
+    | '/live'
     | '/schedule'
     | '/standings'
     | '/results/$year/$round'
   id:
     | '__root__'
     | '/'
+    | '/countdowndemo'
+    | '/demo'
     | '/democountdown'
     | '/legal'
+    | '/live'
     | '/schedule'
     | '/standings'
     | '/results/$year/$round'
@@ -101,8 +137,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CountdowndemoRoute: typeof CountdowndemoRoute
+  DemoRoute: typeof DemoRoute
   DemocountdownRoute: typeof DemocountdownRoute
   LegalRoute: typeof LegalRoute
+  LiveRoute: typeof LiveRoute
   ScheduleRoute: typeof ScheduleRoute
   StandingsRoute: typeof StandingsRoute
   ResultsYearRoundRoute: typeof ResultsYearRoundRoute
@@ -117,6 +156,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/countdowndemo': {
+      id: '/countdowndemo'
+      path: '/countdowndemo'
+      fullPath: '/countdowndemo'
+      preLoaderRoute: typeof CountdowndemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/democountdown': {
       id: '/democountdown'
       path: '/democountdown'
@@ -129,6 +182,13 @@ declare module '@tanstack/react-router' {
       path: '/legal'
       fullPath: '/legal'
       preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/schedule': {
@@ -157,8 +217,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CountdowndemoRoute: CountdowndemoRoute,
+  DemoRoute: DemoRoute,
   DemocountdownRoute: DemocountdownRoute,
   LegalRoute: LegalRoute,
+  LiveRoute: LiveRoute,
   ScheduleRoute: ScheduleRoute,
   StandingsRoute: StandingsRoute,
   ResultsYearRoundRoute: ResultsYearRoundRoute,
