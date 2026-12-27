@@ -5,4 +5,4 @@
 - React
 - Tailwind CSS
 
-This site does not store any files on our server, we only linked to the media which is hosted on 3rd party services.
+F1Box does not host or stream any video. When a session is live, the site links to the official broadcasters such as Apple TV and F1 TV.

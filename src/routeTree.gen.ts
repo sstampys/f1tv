@@ -10,8 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CountdowndemoRouteImport } from './routes/countdowndemo'
-import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DemocountdownRouteImport } from './routes/democountdown'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LiveRouteImport } from './routes/live'
@@ -22,16 +20,6 @@ import { Route as ResultsYearRoundRouteImport } from './routes/results.$year.$ro
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CountdowndemoRoute = CountdowndemoRouteImport.update({
-  id: '/countdowndemo',
-  path: '/countdowndemo',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DemoRoute = DemoRouteImport.update({
-  id: '/demo',
-  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemocountdownRoute = DemocountdownRouteImport.update({
@@ -67,8 +55,6 @@ const ResultsYearRoundRoute = ResultsYearRoundRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/countdowndemo': typeof CountdowndemoRoute
-  '/demo': typeof DemoRoute
   '/democountdown': typeof DemocountdownRoute
   '/legal': typeof LegalRoute
   '/live': typeof LiveRoute
@@ -78,8 +64,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/countdowndemo': typeof CountdowndemoRoute
-  '/demo': typeof DemoRoute
   '/democountdown': typeof DemocountdownRoute
   '/legal': typeof LegalRoute
   '/live': typeof LiveRoute
@@ -90,8 +74,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/countdowndemo': typeof CountdowndemoRoute
-  '/demo': typeof DemoRoute
   '/democountdown': typeof DemocountdownRoute
   '/legal': typeof LegalRoute
   '/live': typeof LiveRoute
@@ -103,8 +85,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/countdowndemo'
-    | '/demo'
     | '/democountdown'
     | '/legal'
     | '/live'
@@ -114,8 +94,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/countdowndemo'
-    | '/demo'
     | '/democountdown'
     | '/legal'
     | '/live'
@@ -125,8 +103,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/countdowndemo'
-    | '/demo'
     | '/democountdown'
     | '/legal'
     | '/live'
@@ -137,8 +113,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CountdowndemoRoute: typeof CountdowndemoRoute
-  DemoRoute: typeof DemoRoute
   DemocountdownRoute: typeof DemocountdownRoute
   LegalRoute: typeof LegalRoute
   LiveRoute: typeof LiveRoute
@@ -154,20 +128,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/countdowndemo': {
-      id: '/countdowndemo'
-      path: '/countdowndemo'
-      fullPath: '/countdowndemo'
-      preLoaderRoute: typeof CountdowndemoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/demo': {
-      id: '/demo'
-      path: '/demo'
-      fullPath: '/demo'
-      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/democountdown': {
@@ -217,8 +177,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CountdowndemoRoute: CountdowndemoRoute,
-  DemoRoute: DemoRoute,
   DemocountdownRoute: DemocountdownRoute,
   LegalRoute: LegalRoute,
   LiveRoute: LiveRoute,

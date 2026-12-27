@@ -7,10 +7,11 @@ import { lazy, Suspense, useEffect, useState } from "react";
  * The body is imported through a dev-guarded dynamic import: a production build
  * replaces `import.meta.env.DEV` with `false`, so the ternary's true branch (and
  * the import inside it) is dropped and no chunk for the demo is emitted. The
- * route itself stays registered but redirects home outside development, so a
- * production URL never renders the demo.
+ * route itself stays registered but redirects home outside development.
  */
-const DemoBody = import.meta.env.DEV ? lazy(() => import("@/components/CountdownToLive")) : null;
+const DemoBody = import.meta.env.DEV
+  ? lazy(() => import("@/components/CountdownToLive"))
+  : null;
 
 export const Route = createFileRoute("/democountdown")({
   beforeLoad: () => {

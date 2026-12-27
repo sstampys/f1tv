@@ -5,7 +5,6 @@
 
 export const HOSTS = {
   jolpica: "api.jolpi.ca",
-  ppv: "api.ppv.st",
 } as const;
 
 const JOLPICA = "https://api.jolpi.ca/ergast/f1";
@@ -19,21 +18,19 @@ export const ENDPOINTS = {
   qualifying: (year: string, round: string) => `${JOLPICA}/${year}/${round}/qualifying.json`,
   practice: (year: string, round: string) => `${JOLPICA}/${year}/${round}/practice.json`,
   sprint: (year: string, round: string) => `${JOLPICA}/${year}/${round}/sprint.json`,
-  streams: "https://api.ppv.st/api/streams",
 } as const;
 
 /**
  * Stale-after windows (ms). Cached data is shown immediately and refreshed in
  * the background once it is older than its window. Values are the task's:
  * completed seasons >= 24h, season schedule several hours, results 1h,
- * standings 30 min, stream links 30-60s.
+ * standings 30 min.
  */
 export const TTL = {
   completedSeason: 24 * 60 * 60 * 1000,
   seasonSchedule: 3 * 60 * 60 * 1000,
   results: 60 * 60 * 1000,
   standings: 30 * 60 * 1000,
-  streams: 45 * 1000,
 } as const;
 
 export const currentYear = () => new Date().getFullYear().toString();
@@ -56,7 +53,6 @@ export const KEYS = {
   qualifying: (year: string, round: string) => `qualifying:${year}:${round}`,
   practice: (year: string, round: string) => `practice:${year}:${round}`,
   sprint: (year: string, round: string) => `sprint:${year}:${round}`,
-  streams: "streams",
 } as const;
 
 export const LIMITS = {

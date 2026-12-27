@@ -86,11 +86,11 @@ export const Route = createRootRoute({
       { title: "F1Box" },
       { name: "description", content: "Live Formula 1 countdown, standings, schedule, and race results." },
       { name: "author", content: "F1Box" },
-      { property: "og:title", content: "F1Box — Formula 1 Live Timing & Streams" },
+      { property: "og:title", content: "F1Box — Formula 1 countdown, standings & schedule" },
       { property: "og:description", content: "Live Formula 1 countdown, standings, schedule, and race results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "F1Box — Formula 1 Live Timing & Streams" },
+      { name: "twitter:title", content: "F1Box — Formula 1 countdown, standings & schedule" },
       { name: "twitter:description", content: "Live Formula 1 countdown, standings, schedule, and race results." },
     ],
     scripts: [
@@ -105,7 +105,6 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "preconnect", href: "https://api.jolpi.ca", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://api.ppv.st", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -170,6 +169,12 @@ function RootComponent() {
                 Jolpica-F1
               </a>
             </span>
+          </div>
+          <div className="page-container">
+            <p className="site-footer__note" data-reveal>
+              F1Box is an independent fan project for Formula 1 data and countdowns, not affiliated with Formula 1,
+              the FIA, or any official broadcaster.
+            </p>
           </div>
         </footer>
       )}

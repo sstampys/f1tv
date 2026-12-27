@@ -115,3 +115,10 @@ export function activeWeekendRace(races: Race[], now = Date.now()): Race | null 
   }
   return null;
 }
+
+/** Whether a session is on air at `now` in the given calendar. */
+export function hasLiveSession(races: Race[] | null | undefined, now = Date.now()): boolean {
+  if (!races) return false;
+  const race = activeWeekendRace(races, now);
+  return Boolean(race && currentSessionLabel(race, now));
+}

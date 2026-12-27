@@ -134,7 +134,7 @@ export function GrandPrixCountdown({
           </p>
           <div className="facts">
             <h1 id="countdown-title" className="statement" data-reveal>
-              {fallbackHeading ?? "Demo Stream"}
+              {fallbackHeading ?? "Countdown"}
             </h1>
           </div>
         </div>
